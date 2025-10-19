@@ -17,6 +17,7 @@ import ScrollToTop from "./components/ScrollToTop";
 import Packages from "./pages/Package";
 import BundleDetail from "./pages/PackageDetailedPage";
 import SkinClinic from "./pages/Clinic";
+import About from "./pages/About";
 
 function App() {
   const user = useSelector((state) => state.user);
@@ -74,6 +75,10 @@ function App() {
         {
           path: "/product/:productId",
           element: <Product />,
+        },
+        {
+          path: "/about",
+          element: <About/>,
         },
         {
           path: "/package/:packageId",

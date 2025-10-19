@@ -165,7 +165,7 @@ const Banner = () => {
   };
 
   const handleDiscoverProducts = () => {
-    navigate("/products");
+    navigate("/products/skincare");
   };
 
   const handleLearnMore = () => {
@@ -224,9 +224,9 @@ const Banner = () => {
   return (
     <>
       {/* Larger Popup with GIF - Increased height */}
-      {showPopup && (
+       {showPopup && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-70 p-4">
-          <div className="bg-gradient-to-br from-white to-pink-50 rounded-2xl shadow-2xl max-w-2xl w-full overflow-hidden transform animate-scale-in border-2 border-white/20 backdrop-blur-sm">
+          <div className="bg-gradient-to-br from-white to-pink-50 rounded-2xl shadow-2xl max-w-4xl w-full overflow-hidden transform animate-scale-in border-2 border-white/20 backdrop-blur-sm">
             {/* Close Button */}
             <button
               onClick={closePopup}
@@ -235,88 +235,52 @@ const Banner = () => {
               <span className="text-gray-700 text-xl font-light">×</span>
             </button>
             
-            {/* GIF Section - Increased height */}
-            <div className="relative h-64 bg-gradient-to-r from-pink-400 to-purple-500 overflow-hidden">
+            {/* Large GIF Section */}
+            <div className="relative h-96 bg-gradient-to-r from-pink-400 to-purple-500 overflow-hidden">
               <img 
                 src="https://res.cloudinary.com/dap91fhxh/image/upload/v1760179631/Untitled_design_3_xq4cw0.gif"
                 alt="Discover Beauty Products"
                 className="w-full h-full object-cover"
-                onError={(e) => {
-                  e.target.src = "https://res.cloudinary.com/dap91fhxh/image/upload/v1760179631/Untitled_design_3_xq4cw0.gif";
-                }}
               />
-              {/* Overlay gradient for better text readability */}
-              <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent"></div>
             </div>
             
             {/* Content Section */}
             <div className="p-8">
-              <h3 className="text-3xl font-bold text-gray-900 mb-3 text-center">
+              <h3 className="text-3xl font-bold text-gray-900 mb-3 text-center font-playfair">
                 Begin Your Beauty Journey
               </h3>
               
-              <p className="text-gray-700 mb-6 text-center text-base leading-relaxed">
+              <p className="text-gray-700 mb-6 text-center text-base leading-relaxed font-inter">
                 Discover personalized beauty products that match your unique style, skin type, and preferences.
               </p>
-              
-              {/* Feature Icons */}
-              <div className="flex justify-center space-x-6 mb-6">
-                <div className="flex flex-col items-center">
-                  <div className="w-10 h-10 bg-pink-100 rounded-full flex items-center justify-center mb-2">
-                    <span className="text-pink-600 text-lg">✨</span>
-                  </div>
-                  <span className="text-xs text-gray-600">Personalized</span>
-                </div>
-                <div className="flex flex-col items-center">
-                  <div className="w-10 h-10 bg-purple-100 rounded-full flex items-center justify-center mb-2">
-                    <span className="text-purple-600 text-lg">⭐</span>
-                  </div>
-                  <span className="text-xs text-gray-600">Quality</span>
-                </div>
-                <div className="flex flex-col items-center">
-                  <div className="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center mb-2">
-                    <span className="text-blue-600 text-lg">💫</span>
-                  </div>
-                  <span className="text-xs text-gray-600">Results</span>
-                </div>
-                <div className="flex flex-col items-center">
-                  <div className="w-10 h-10 bg-green-100 rounded-full flex items-center justify-center mb-2">
-                    <span className="text-green-600 text-lg">🔍</span>
-                  </div>
-                  <span className="text-xs text-gray-600">Assessment</span>
-                </div>
-              </div>
               
               {/* Main Action Button */}
               <button
                 onClick={handlePopupMainAction}
-                className="w-full bg-gradient-to-r from-pink-500 to-purple-600 text-white py-4 rounded-xl font-bold hover:from-pink-600 hover:to-purple-700 transition-all transform hover:scale-105 shadow-lg border-2 border-white/20 mb-4 text-lg"
+                className="w-full bg-gradient-to-r from-pink-500 to-purple-600 text-white py-4 rounded-xl font-bold hover:from-pink-600 hover:to-purple-700 transition-all transform hover:scale-105 shadow-lg border-2 border-white/20 mb-4 text-lg font-inter"
               >
                 Start Your Discovery
               </button>
               
-              {/* Quick Options - Now 3 columns */}
+              {/* Quick Options */}
               <div className="grid grid-cols-3 gap-4">
                 <button
                   onClick={handleCreateTimetable}
-                  className="bg-white border-2 border-pink-200 text-pink-700 py-3 px-4 rounded-lg font-semibold hover:bg-pink-50 transition-all text-sm text-center flex flex-col items-center justify-center space-y-1"
+                  className="bg-white border-2 border-pink-200 text-pink-700 py-3 px-4 rounded-lg font-semibold hover:bg-pink-50 transition-all text-sm text-center font-inter"
                 >
-                  <span className="text-lg">📅</span>
-                  <span className="text-xs leading-tight">Create Skincare Timetable</span>
+                  Create Skincare Timetable
                 </button>
                 <button
                   onClick={handleCreateCustomPackage}
-                  className="bg-white border-2 border-purple-200 text-purple-700 py-3 px-4 rounded-lg font-semibold hover:bg-purple-50 transition-all text-sm text-center flex flex-col items-center justify-center space-y-1"
+                  className="bg-white border-2 border-purple-200 text-purple-700 py-3 px-4 rounded-lg font-semibold hover:bg-purple-50 transition-all text-sm text-center font-inter"
                 >
-                  <span className="text-lg">🎁</span>
-                  <span className="text-xs leading-tight">Create Custom Package</span>
+                  Create Custom Package
                 </button>
                 <button
                   onClick={handleFreeSkinAssessment}
-                  className="bg-white border-2 border-green-200 text-green-700 py-3 px-4 rounded-lg font-semibold hover:bg-green-50 transition-all text-sm text-center flex flex-col items-center justify-center space-y-1"
+                  className="bg-white border-2 border-green-200 text-green-700 py-3 px-4 rounded-lg font-semibold hover:bg-green-50 transition-all text-sm text-center font-inter"
                 >
-                  <span className="text-lg">🔍</span>
-                  <span className="text-xs leading-tight">Free Skin Assessment</span>
+                  Free Skin Assessment
                 </button>
               </div>
             </div>
@@ -329,14 +293,14 @@ const Banner = () => {
         <div className="max-w-7xl mx-auto grid md:grid-cols-2 gap-12 items-center w-full">
           {/* Left side: Text */}
           <div className="space-y-6">
-            <h3 className="uppercase tracking-widest text-sm font-semibold text-pink-600">
+            <h3 className="uppercase tracking-widest text-sm font-semibold text-pink-600 font-inter">
               {bannerData.subtitle}
             </h3>
             
-            {/* Improved Animated title */}
+            {/* Improved Animated title with italic and catchy font */}
             <div className="relative">
               <h1 className="text-6xl font-bold text-gray-900 leading-tight min-h-[120px] flex items-center">
-                <span className="bg-gradient-to-r from-gray-900 to-pink-600 bg-clip-text text-transparent">
+                <span className="bg-gradient-to-r from-gray-900 to-pink-600 bg-clip-text text-transparent italic font-dancing font-normal">
                   {displayedTitle}
                 </span>
                 <span className={`inline-block w-1 h-12 bg-pink-500 ml-2 align-middle ${
@@ -346,7 +310,7 @@ const Banner = () => {
               
               {/* Subtle background text effect */}
               <div className="absolute inset-0 flex items-center opacity-5 pointer-events-none">
-                <span className="text-7xl font-black text-gray-900 whitespace-nowrap">
+                <span className="text-7xl font-black text-gray-900 whitespace-nowrap italic font-dancing">
                   {bannerData.titleOptions?.[currentTitleIndex] || "BEAUTIFUL SKIN"}
                 </span>
               </div>
@@ -354,7 +318,7 @@ const Banner = () => {
             
             {/* Static description text */}
             <div className="mt-8">
-              <p className="text-xl text-gray-700 leading-relaxed">
+              <p className="text-xl text-gray-700 leading-relaxed font-inter">
                 {bannerData.description}
               </p>
             </div>
@@ -362,13 +326,13 @@ const Banner = () => {
             <div className="flex gap-4 mt-10">
               <button 
                 onClick={handleDiscoverProducts}
-                className="px-8 py-4 bg-pink-600 text-white rounded-2xl shadow-lg hover:bg-pink-700 transition transform hover:scale-105 font-semibold"
+                className="px-8 py-4 bg-pink-600 text-white rounded-2xl shadow-lg hover:bg-pink-700 transition transform hover:scale-105 font-semibold font-inter"
               >
                 Discover Products
               </button>
               <button 
                 onClick={handleLearnMore}
-                className="px-8 py-4 bg-white text-pink-600 border border-pink-300 rounded-2xl shadow-lg hover:bg-pink-50 transition transform hover:scale-105 font-semibold"
+                className="px-8 py-4 bg-white text-pink-600 border border-pink-300 rounded-2xl shadow-lg hover:bg-pink-50 transition transform hover:scale-105 font-semibold font-inter"
               >
                 Learn More
               </button>
@@ -407,7 +371,7 @@ const Banner = () => {
                               transformOrigin: 'bottom left'
                             }}
                           >
-                            <span className="text-sm font-bold text-pink-900 px-2">
+                            <span className="text-sm font-bold text-pink-900 px-2 font-inter">
                               {category.name}
                             </span>
                           </div>
@@ -418,7 +382,7 @@ const Banner = () => {
                   
                   {/* Center circle */}
                   <div className="absolute inset-12 bg-white rounded-full border-6 border-pink-400 flex items-center justify-center shadow-lg">
-                    <span className="text-pink-600 font-bold text-sm text-center px-2">DISCOVER BEAUTY</span>
+                    <span className="text-pink-600 font-bold text-sm text-center px-2 font-inter">DISCOVER BEAUTY</span>
                   </div>
                 </div>
                 
@@ -432,7 +396,7 @@ const Banner = () => {
               <button
                 onClick={startSpin}
                 disabled={isSpinning}
-                className={`mt-12 px-10 py-4 rounded-2xl shadow-xl transition-all text-lg font-bold ${
+                className={`mt-12 px-10 py-4 rounded-2xl shadow-xl transition-all text-lg font-bold font-inter ${
                   isSpinning 
                     ? 'bg-gray-400 cursor-not-allowed transform scale-95' 
                     : 'bg-gradient-to-r from-pink-500 to-purple-500 hover:from-pink-600 hover:to-purple-600 transform hover:scale-110 active:scale-105'
@@ -454,20 +418,37 @@ const Banner = () => {
               {/* Discovery reveal */}
               {showDiscovery && discovery && (
                 <div className="mt-8 p-6 bg-gradient-to-r from-pink-100 to-purple-100 border-2 border-pink-300 rounded-2xl text-center animate-bounce-in shadow-lg">
-                  <h3 className="font-bold text-pink-700 text-lg mb-2">Perfect Match!</h3>
-                  <p className="text-pink-900 font-semibold">Discover: {discovery.name}</p>
-                  <p className="text-gray-600 text-sm mt-1">{discovery.description}</p>
-                  <p className="text-gray-500 text-xs mt-2">Taking you to explore...</p>
+                  <h3 className="font-bold text-pink-700 text-lg mb-2 font-inter">Perfect Match!</h3>
+                  <p className="text-pink-900 font-semibold font-inter">Discover: {discovery.name}</p>
+                  <p className="text-gray-600 text-sm mt-1 font-inter">{discovery.description}</p>
+                  <p className="text-gray-500 text-xs mt-2 font-inter">Taking you to explore...</p>
                 </div>
               )}
             </div>
           </div>
         </div>
         
-        {/* Add CSS for triangle pointer */}
+        {/* Add CSS for triangle pointer and font imports */}
         <style jsx>{`
           .clip-triangle {
             clip-path: polygon(50% 0%, 0% 100%, 100% 100%);
+          }
+        `}</style>
+        
+        {/* Add font imports in the head of your HTML or in your global CSS */}
+        <style jsx global>{`
+          @import url('https://fonts.googleapis.com/css2?family=Dancing+Script:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600;1,700&family=Inter:wght@300;400;500;600;700&display=swap');
+          
+          .font-dancing {
+            font-family: 'Dancing Script', cursive;
+          }
+          
+          .font-playfair {
+            font-family: 'Playfair Display', serif;
+          }
+          
+          .font-inter {
+            font-family: 'Inter', sans-serif;
           }
         `}</style>
       </section>
