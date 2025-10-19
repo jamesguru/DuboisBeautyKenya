@@ -212,7 +212,7 @@ const Banner = () => {
   // Loading state
   if (isLoading) {
     return (
-      <section className="bg-gradient-to-r from-pink-100 via-white to-pink-50 py-24 px-8 min-h-screen flex items-center justify-center">
+      <section className="bg-gradient-to-r from-pink-100 via-white to-pink-50 py-24 px-8 min-h-[50vh] flex items-center justify-center">
         <div className="text-center">
           <div className="animate-spin rounded-full h-16 w-16 border-b-2 border-pink-600 mx-auto"></div>
           <p className="mt-4 text-gray-600">Loading amazing offers...</p>
@@ -288,51 +288,51 @@ const Banner = () => {
         </div>
       )}
 
-      {/* Main Banner Section */}
-      <section className="bg-gradient-to-r from-pink-100 via-white to-pink-50 py-24 px-8 min-h-screen flex items-center">
-        <div className="max-w-7xl mx-auto grid md:grid-cols-2 gap-12 items-center w-full">
+      {/* Main Banner Section - Updated to half height */}
+      <section className="bg-gradient-to-r from-pink-100 via-white to-pink-50 py-16 px-8 min-h-[50vh] lg:min-h-[60vh] flex items-center">
+        <div className="max-w-7xl mx-auto grid md:grid-cols-2 gap-8 lg:gap-12 items-center w-full">
           {/* Left side: Text */}
-          <div className="space-y-6">
+          <div className="space-y-4 lg:space-y-6">
             <h3 className="uppercase tracking-widest text-sm font-semibold text-pink-600 font-inter">
               {bannerData.subtitle}
             </h3>
             
             {/* Improved Animated title with italic and catchy font */}
             <div className="relative">
-              <h1 className="text-6xl font-bold text-gray-900 leading-tight min-h-[120px] flex items-center">
+              <h1 className="text-4xl lg:text-5xl xl:text-6xl font-bold text-gray-900 leading-tight min-h-[80px] lg:min-h-[100px] flex items-center">
                 <span className="bg-gradient-to-r from-gray-900 to-pink-600 bg-clip-text text-transparent italic font-dancing font-normal">
                   {displayedTitle}
                 </span>
-                <span className={`inline-block w-1 h-12 bg-pink-500 ml-2 align-middle ${
+                <span className={`inline-block w-1 h-8 lg:h-10 bg-pink-500 ml-2 align-middle ${
                   isTyping ? 'animate-pulse' : 'opacity-0'
                 } transition-opacity`}></span>
               </h1>
               
               {/* Subtle background text effect */}
               <div className="absolute inset-0 flex items-center opacity-5 pointer-events-none">
-                <span className="text-7xl font-black text-gray-900 whitespace-nowrap italic font-dancing">
+                <span className="text-5xl lg:text-6xl xl:text-7xl font-black text-gray-900 whitespace-nowrap italic font-dancing">
                   {bannerData.titleOptions?.[currentTitleIndex] || "BEAUTIFUL SKIN"}
                 </span>
               </div>
             </div>
             
             {/* Static description text */}
-            <div className="mt-8">
-              <p className="text-xl text-gray-700 leading-relaxed font-inter">
+            <div className="mt-4 lg:mt-6">
+              <p className="text-lg lg:text-xl text-gray-700 leading-relaxed font-inter">
                 {bannerData.description}
               </p>
             </div>
 
-            <div className="flex gap-4 mt-10">
+            <div className="flex gap-3 lg:gap-4 mt-6 lg:mt-8">
               <button 
                 onClick={handleDiscoverProducts}
-                className="px-8 py-4 bg-pink-600 text-white rounded-2xl shadow-lg hover:bg-pink-700 transition transform hover:scale-105 font-semibold font-inter"
+                className="px-6 lg:px-8 py-3 lg:py-4 bg-pink-600 text-white rounded-2xl shadow-lg hover:bg-pink-700 transition transform hover:scale-105 font-semibold text-sm lg:text-base font-inter"
               >
                 Discover Products
               </button>
               <button 
                 onClick={handleLearnMore}
-                className="px-8 py-4 bg-white text-pink-600 border border-pink-300 rounded-2xl shadow-lg hover:bg-pink-50 transition transform hover:scale-105 font-semibold font-inter"
+                className="px-6 lg:px-8 py-3 lg:py-4 bg-white text-pink-600 border border-pink-300 rounded-2xl shadow-lg hover:bg-pink-50 transition transform hover:scale-105 font-semibold text-sm lg:text-base font-inter"
               >
                 Learn More
               </button>
@@ -342,12 +342,12 @@ const Banner = () => {
           {/* Right side: Discovery Wheel */}
           <div className="flex flex-col items-center justify-center">
             <div className="relative">
-              {/* Wheel container */}
-              <div className="relative w-80 h-80">
+              {/* Wheel container - Slightly smaller for better proportion */}
+              <div className="relative w-64 lg:w-72 xl:w-80 h-64 lg:h-72 xl:h-80">
                 {/* Wheel */}
                 <div 
                   ref={wheelRef}
-                  className="absolute inset-0 rounded-full overflow-hidden border-8 border-white shadow-2xl transition-transform duration-100 cursor-pointer hover:shadow-2xl hover:border-pink-300 transition-all"
+                  className="absolute inset-0 rounded-full overflow-hidden border-6 lg:border-8 border-white shadow-2xl transition-transform duration-100 cursor-pointer hover:shadow-2xl hover:border-pink-300 transition-all"
                   style={{ transform: 'rotate(0deg)' }}
                 >
                   {/* Wheel segments */}
@@ -365,13 +365,13 @@ const Banner = () => {
                           }}
                         >
                           <div
-                            className="absolute top-12 left-0 w-full text-center transform"
+                            className="absolute top-10 lg:top-12 left-0 w-full text-center transform"
                             style={{ 
                               transform: `rotate(${segmentRotation}deg)`,
                               transformOrigin: 'bottom left'
                             }}
                           >
-                            <span className="text-sm font-bold text-pink-900 px-2 font-inter">
+                            <span className="text-xs lg:text-sm font-bold text-pink-900 px-2 font-inter">
                               {category.name}
                             </span>
                           </div>
@@ -381,14 +381,14 @@ const Banner = () => {
                   </div>
                   
                   {/* Center circle */}
-                  <div className="absolute inset-12 bg-white rounded-full border-6 border-pink-400 flex items-center justify-center shadow-lg">
-                    <span className="text-pink-600 font-bold text-sm text-center px-2 font-inter">DISCOVER BEAUTY</span>
+                  <div className="absolute inset-10 lg:inset-12 bg-white rounded-full border-4 lg:border-6 border-pink-400 flex items-center justify-center shadow-lg">
+                    <span className="text-pink-600 font-bold text-xs lg:text-sm text-center px-2 font-inter">DISCOVER BEAUTY</span>
                   </div>
                 </div>
                 
                 {/* Pointer */}
                 <div className="absolute top-0 left-1/2 transform -translate-x-1/2 -translate-y-1/2 z-10">
-                  <div className="w-8 h-12 bg-gradient-to-b from-pink-600 to-purple-600 clip-triangle shadow-lg"></div>
+                  <div className="w-6 lg:w-8 h-10 lg:h-12 bg-gradient-to-b from-pink-600 to-purple-600 clip-triangle shadow-lg"></div>
                 </div>
               </div>
               
@@ -396,7 +396,7 @@ const Banner = () => {
               <button
                 onClick={startSpin}
                 disabled={isSpinning}
-                className={`mt-12 px-10 py-4 rounded-2xl shadow-xl transition-all text-lg font-bold font-inter ${
+                className={`mt-8 lg:mt-10 px-8 lg:px-10 py-3 lg:py-4 rounded-2xl shadow-xl transition-all text-base lg:text-lg font-bold font-inter ${
                   isSpinning 
                     ? 'bg-gray-400 cursor-not-allowed transform scale-95' 
                     : 'bg-gradient-to-r from-pink-500 to-purple-500 hover:from-pink-600 hover:to-purple-600 transform hover:scale-110 active:scale-105'
@@ -404,7 +404,7 @@ const Banner = () => {
               >
                 {isSpinning ? (
                   <span className="flex items-center justify-center">
-                    <svg className="animate-spin -ml-1 mr-3 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <svg className="animate-spin -ml-1 mr-2 lg:mr-3 h-4 lg:h-5 w-4 lg:w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                       <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
                       <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                     </svg>
@@ -417,8 +417,8 @@ const Banner = () => {
               
               {/* Discovery reveal */}
               {showDiscovery && discovery && (
-                <div className="mt-8 p-6 bg-gradient-to-r from-pink-100 to-purple-100 border-2 border-pink-300 rounded-2xl text-center animate-bounce-in shadow-lg">
-                  <h3 className="font-bold text-pink-700 text-lg mb-2 font-inter">Perfect Match!</h3>
+                <div className="mt-6 lg:mt-8 p-4 lg:p-6 bg-gradient-to-r from-pink-100 to-purple-100 border-2 border-pink-300 rounded-2xl text-center animate-bounce-in shadow-lg">
+                  <h3 className="font-bold text-pink-700 text-base lg:text-lg mb-2 font-inter">Perfect Match!</h3>
                   <p className="text-pink-900 font-semibold font-inter">Discover: {discovery.name}</p>
                   <p className="text-gray-600 text-sm mt-1 font-inter">{discovery.description}</p>
                   <p className="text-gray-500 text-xs mt-2 font-inter">Taking you to explore...</p>
