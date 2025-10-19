@@ -3,110 +3,397 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Welcome to Beauty Bliss</title>
+    <title>Welcome to Dubois Beauty</title>
     <style type="text/css">
+      @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap');
+      
       body {
         margin: 0;
         padding: 0;
-        height: 100vh;
+        min-height: 100vh;
         min-width: 100%;
-        font-family: Arial, sans-serif;
+        font-family: 'Inter', sans-serif;
         font-size: 16px;
-        line-height: 1.5;
-        color: #222222;
+        line-height: 1.6;
+        color: #333333;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
       }
 
       a {
-        color: #fff;
+        color: #f5576c;
         text-decoration: none;
+        transition: all 0.3s ease;
+        font-weight: 500;
+      }
+
+      a:hover {
+        color: #f093fb;
+        text-decoration: underline;
       }
 
       h1 {
-        font-size: 24px;
+        font-size: 36px;
         font-weight: 700;
         line-height: 1.25;
         margin-top: 0;
-        margin-bottom: 15px;
+        margin-bottom: 20px;
         text-align: center;
-      }
-
-      .status {
-        color: #fff;
-        width: 100px;
-        padding: 10px;
-        animation: blink 2s infinite;
-        text-align: center;
-        margin: 0 auto;
-      }
-
-      @keyframes blink {
-        from {
-          opacity: 0;
-        }
-
-        to {
-          opacity: 1;
-        }
+        background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        font-family: 'Playfair Display', serif;
       }
 
       p {
         margin-top: 0;
-        margin-bottom: 24px;
-      }
-
-      .divider {
-        border-top: 1px solid #ccc;
-        margin: 20px 0;
+        margin-bottom: 20px;
+        color: #4a5568;
       }
 
       .email-wrapper {
         max-width: 700px;
-        margin: 0 auto;
-        background-color: #fff;
-        padding: 20px;
+        margin: 40px auto;
+        background-color: #ffffff;
+        border-radius: 20px;
+        overflow: hidden;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15);
       }
 
       .email-header {
-        background-color: #1e1e1e;
-        padding: 30px;
-        color: #f086d9;
+        background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        padding: 50px 30px 30px;
+        color: white;
         text-align: center;
+        position: relative;
+        overflow: hidden;
+      }
+
+      .logo-container {
+        margin-bottom: 20px;
+      }
+
+      .logo {
+        max-width: 180px;
+        height: auto;
+        border-radius: 12px;
+        box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
+      }
+
+      .brand-name {
+        font-size: 28px;
+        font-weight: bold;
+        margin: 15px 0 5px;
+        letter-spacing: 0.5px;
+        color: white;
+        font-family: 'Playfair Display', serif;
+      }
+
+      .brand-tagline {
+        font-size: 16px;
+        opacity: 0.9;
+        font-weight: 300;
+        color: white;
+      }
+
+      .welcome-badge {
+        background: linear-gradient(135deg, #48bb78 0%, #38a169 100%);
+        color: white;
+        padding: 15px 30px;
+        border-radius: 30px;
+        font-weight: bold;
+        text-align: center;
+        display: inline-block;
+        margin: 20px auto;
+        box-shadow: 0 8px 25px rgba(72, 187, 120, 0.4);
+        font-size: 20px;
+        animation: shimmer 2s infinite;
       }
 
       .email-body {
-        padding: 14px;
-        background-color: #f4f3f3;
-        height: 70vh;
+        padding: 50px 40px;
+        background-color: #ffffff;
+      }
+
+      .welcome-intro {
+        text-align: center;
+        margin-bottom: 40px;
+      }
+
+      .intro-text {
+        font-size: 18px;
+        line-height: 1.7;
+        color: #4a5568;
+        max-width: 600px;
+        margin: 0 auto;
+      }
+
+      .features-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 25px;
+        margin: 40px 0;
+      }
+
+      .feature-card {
+        background: linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%);
+        border-radius: 15px;
+        padding: 30px 25px;
+        text-align: center;
+        border: 1px solid #e9ecef;
+        transition: all 0.3s ease;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.08);
+      }
+
+      .feature-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 15px 35px rgba(0, 0, 0, 0.15);
+      }
+
+      .feature-icon {
+        font-size: 40px;
+        margin-bottom: 20px;
+        display: block;
+      }
+
+      .feature-title {
+        font-size: 18px;
+        font-weight: 700;
+        color: #2d3748;
+        margin-bottom: 15px;
+        font-family: 'Playfair Display', serif;
+      }
+
+      .feature-description {
+        color: #718096;
+        font-size: 14px;
+        line-height: 1.6;
+        margin: 0;
+      }
+
+      .cta-section {
+        text-align: center;
+        margin: 50px 0 30px;
+      }
+
+      .cta-button {
+        display: inline-block;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 18px 45px;
+        text-decoration: none;
+        border-radius: 30px;
+        font-weight: 700;
+        font-size: 18px;
+        transition: all 0.3s ease;
+        box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
+        margin: 10px;
+      }
+
+      .cta-button:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 12px 35px rgba(102, 126, 234, 0.6);
+        text-decoration: none;
+        color: white;
+      }
+
+      .secondary-button {
+        background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+        color: #667eea;
+        border: 2px solid #667eea;
+      }
+
+      .secondary-button:hover {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
       }
 
       .email-footer {
-        background-color: #1e1e1e;
-        padding: 14px;
-        color: #d55fbb;
+        background: linear-gradient(135deg, #2d3748 0%, #1a202c 100%);
+        padding: 50px 40px;
+        color: #a0aec0;
         text-align: center;
       }
 
-      img {
-        padding: 24px;
-        max-width: 100%;
-        height: auto;
+      .social-links {
+        margin: 30px 0;
+      }
+
+      .social-links a {
+        display: inline-block;
+        margin: 0 15px;
+        color: #a0aec0;
+        text-decoration: none;
+        font-weight: 500;
+        transition: color 0.3s ease;
+      }
+
+      .social-links a:hover {
+        color: #f5576c;
+      }
+
+      .unsubscribe {
+        margin-top: 25px;
+        font-size: 12px;
+      }
+
+      .unsubscribe a {
+        color: #a0aec0;
+        text-decoration: underline;
+      }
+
+      @keyframes shimmer {
+        0% { transform: scale(1); }
+        50% { transform: scale(1.05); }
+        100% { transform: scale(1); }
+      }
+
+      @media (max-width: 600px) {
+        .email-wrapper {
+          margin: 20px;
+          border-radius: 15px;
+        }
+        
+        .email-body {
+          padding: 30px 25px;
+        }
+        
+        .email-header {
+          padding: 30px 20px 25px;
+        }
+        
+        .logo {
+          max-width: 140px;
+        }
+        
+        .brand-name {
+          font-size: 24px;
+        }
+        
+        .features-grid {
+          grid-template-columns: 1fr;
+        }
+        
+        h1 {
+          font-size: 28px;
+        }
+        
+        .welcome-badge {
+          font-size: 16px;
+          padding: 12px 20px;
+        }
       }
     </style>
   </head>
   <body>
     <div class="email-wrapper">
       <div class="email-header">
-        <img src="https://res.cloudinary.com/dap91fhxh/image/upload/v1723705045/blisslogo1_hefbyn.png" height="200px" width="200px" alt="">
+        <div class="logo-container">
+          <img
+            src="https://res.cloudinary.com/dap91fhxh/image/upload/v1759863437/Screenshot_from_2025-10-07_21-56-04_sspduo.png"
+            alt="Dubois Beauty"
+            class="logo"
+          />
+        </div>
+        <div class="brand-name">Dubois Beauty</div>
+        <div class="brand-tagline">Elevate Your Natural Beauty</div>
+        
+        <div class="welcome-badge">
+          🎉 WELCOME TO THE DUBOIS FAMILY!
+        </div>
       </div>
+      
       <div class="email-body">
-        <p>Hello <%= name %>,</p>
-        <p>We are thrilled to welcome you to Beauty Bliss, your new go-to destination for all things beauty. We're here to help you discover products that match your style and elevate your beauty routine.</p>
-        <p>Stay tuned for exclusive offers, beauty tips, and the latest trends directly in your inbox.</p>
-        <p>If you have any questions or need assistance, feel free to <a href="">contact us</a>.</p>
-        <p>Thank you for joining us. Let's make beauty blissful!</p>
+        <div class="welcome-intro">
+          <h1>Welcome to Luxury Skincare, <%= name %>!</h1>
+          <p class="intro-text">
+            We are absolutely delighted to welcome you to Dubois Beauty, where luxury meets science 
+            in perfect harmony. Get ready to embark on a transformative skincare journey that will 
+            reveal your most radiant, confident self.
+          </p>
+        </div>
+
+        <div class="features-grid">
+          <div class="feature-card">
+            <span class="feature-icon">✨</span>
+            <div class="feature-title">Personalized Routines</div>
+            <p class="feature-description">
+              Receive expert skincare recommendations tailored to your unique skin type and concerns
+            </p>
+          </div>
+          
+          <div class="feature-card">
+            <span class="feature-icon">🧪</span>
+            <div class="feature-title">Science-Backed Formulas</div>
+            <p class="feature-description">
+              Premium ingredients combined with cutting-edge research for visible results
+            </p>
+          </div>
+          
+          <div class="feature-card">
+            <span class="feature-icon">💎</span>
+            <div class="feature-title">Luxury Experience</div>
+            <p class="feature-description">
+              Indulge in sensorial textures and elegant packaging that elevate your daily routine
+            </p>
+          </div>
+        </div>
+
+        <div style="background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%); border-radius: 15px; padding: 30px; margin: 40px 0; text-align: center;">
+          <h3 style="color: #2d3748; margin-top: 0; font-family: 'Playfair Display', serif; font-size: 22px;">
+            What to Expect Next
+          </h3>
+          <p style="color: #4a5568; margin-bottom: 15px;">
+            • Exclusive member-only offers and early access to new products<br>
+            • Expert skincare tips and personalized routine guidance<br>
+            • First look at seasonal collections and limited editions<br>
+            • Invitations to virtual skincare consultations
+          </p>
+        </div>
+
+        <div class="cta-section">
+          <p style="font-size: 18px; color: #4a5568; margin-bottom: 25px;">
+            Ready to begin your journey to radiant skin?
+          </p>
+          <a href="https://duboisbeauty.co.ke/shop" class="cta-button">
+            Explore Our Collection
+          </a>
+          <br>
+          <a href="https://duboisbeauty.co.ke/skincare-timetable" class="cta-button secondary-button">
+            Create Skincare Timetable
+          </a>
+        </div>
+
+        <p style="text-align: center; font-style: italic; color: #718096; margin-top: 40px;">
+          "Beautiful skin requires commitment, not a miracle. We're honored to be part of your journey."
+        </p>
       </div>
+      
       <div class="email-footer">
-        <p>&copy;2024 Beauty Bliss. All rights reserved.</p>
+        <div style="margin-bottom: 20px;">
+          <strong style="color: #f5576c; font-family: 'Playfair Display', serif;">Dubois Beauty</strong><br>
+          <span style="color: #a0aec0;">Elevating Beauty Through Science and Nature</span>
+        </div>
+        
+        <div class="social-links">
+          <a href="https://duboisbeauty.co.ke">Website</a> • 
+          <a href="https://instagram.com/duboisbeauty">Instagram</a> • 
+          <a href="https://facebook.com/duboisbeauty">Facebook</a>
+        </div>
+        
+        <div class="unsubscribe">
+          <p>
+            You're receiving this email because you signed up for Dubois Beauty.<br>
+            <a href="https://duboisbeauty.co.ke/unsubscribe">Unsubscribe from welcome sequence</a>
+          </p>
+        </div>
+        
+        <div style="margin-top: 30px; padding-top: 20px; border-top: 1px solid #4a5568;">
+          <p style="margin: 0; font-size: 12px; color: #718096;">
+            &copy; 2025 Dubois Beauty. All rights reserved.<br>
+            Crafting exceptional skincare experiences since 2020.
+          </p>
+        </div>
       </div>
     </div>
   </body>

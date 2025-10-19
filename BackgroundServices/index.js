@@ -8,9 +8,8 @@ import sendPendingOrderEmail from "./EmailServices/sendPendingOrderEmail.js";
 import sendDeliveredOrderEmail from "./EmailServices/sendDeliveredOrderEmail.js";
 import sendPromotionEmail from "./EmailServices/sendPromotionemail.js";
 import sendTimetableEmail from "./EmailServices/sendTimetabeEmail.js"; 
+import sendSkincareReminder from "./EmailServices/sendSkincareReminder.js";
 import { scheduleAnalyticsCleanup } from "./EmailServices/clearAnalytics.js";
-
-
 
 dotenv.config();
 const app = express();
@@ -24,8 +23,18 @@ const services = () => {
     sendPendingOrderEmail();
     sendDeliveredOrderEmail();
     sendTimetableEmail();
-    
-     // Add timetable email service
+  });
+
+  // Morning reminders at 5:00 AM EAT (2:00 AM UTC)
+  cron.schedule("0 2 * * *", () => {
+    console.log("Starting morning skincare reminders...");
+    sendSkincareReminder('morning');
+  });
+
+  // Evening reminders at 7:00 PM EAT (4:00 PM UTC)
+  cron.schedule("0 16 * * *", () => {
+    console.log("Starting evening skincare reminders...");
+    sendSkincareReminder('evening');
   });
 };
 

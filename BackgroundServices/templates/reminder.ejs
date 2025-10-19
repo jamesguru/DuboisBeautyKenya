@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Skincare Reminder - Dubois Beauty</title>
+    <style>
+        body {
+            font-family: 'Arial', sans-serif;
+            line-height: 1.6;
+            color: #333;
+            margin: 0;
+            padding: 0;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.15);
+        }
+        .header {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            padding: 40px 30px 30px;
+            text-align: center;
+            position: relative;
+        }
+        .logo-container {
+            margin-bottom: 20px;
+        }
+        .logo {
+            max-width: 180px;
+            height: auto;
+            border-radius: 12px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.2);
+        }
+        .brand-name {
+            font-size: 28px;
+            font-weight: bold;
+            margin: 15px 0 5px;
+            letter-spacing: 0.5px;
+        }
+        .brand-tagline {
+            font-size: 14px;
+            opacity: 0.9;
+            font-weight: 300;
+        }
+        .content {
+            padding: 40px 35px;
+        }
+        .reminder-card {
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            border-radius: 15px;
+            padding: 25px;
+            margin: 25px 0;
+            border-left: 5px solid #667eea;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+        }
+        .routine-time {
+            font-size: 20px;
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .routine-tips {
+            background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%);
+            border-radius: 12px;
+            padding: 20px;
+            margin: 20px 0;
+            border: 1px solid #bbdefb;
+        }
+        .routine-tips h3 {
+            color: #1976d2;
+            margin-top: 0;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .routine-tips ul {
+            margin: 15px 0 0 0;
+            padding-left: 20px;
+        }
+        .routine-tips li {
+            margin-bottom: 8px;
+            color: #455a64;
+        }
+        .button {
+            display: inline-block;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px 35px;
+            text-decoration: none;
+            border-radius: 30px;
+            font-weight: bold;
+            margin: 20px 0;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        .button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.6);
+        }
+        .footer {
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            padding: 30px;
+            text-align: center;
+            color: #666;
+            font-size: 13px;
+            border-top: 1px solid #e0e0e0;
+        }
+        .social-links {
+            margin: 20px 0;
+        }
+        .social-links a {
+            display: inline-block;
+            margin: 0 10px;
+            color: #667eea;
+            text-decoration: none;
+            font-weight: 500;
+        }
+        .unsubscribe {
+            margin-top: 15px;
+            font-size: 12px;
+        }
+        .unsubscribe a {
+            color: #666;
+            text-decoration: underline;
+        }
+        .emoji {
+            font-size: 24px;
+        }
+        @media (max-width: 600px) {
+            .container {
+                margin: 10px;
+                border-radius: 15px;
+            }
+            .content {
+                padding: 30px 25px;
+            }
+            .header {
+                padding: 30px 20px 25px;
+            }
+            .logo {
+                max-width: 140px;
+            }
+            .brand-name {
+                font-size: 24px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="logo-container">
+                <img src="https://res.cloudinary.com/dap91fhxh/image/upload/v1759863437/Screenshot_from_2025-10-07_21-56-04_sspduo.png" alt="Dubois Beauty" class="logo">
+            </div>
+            <div class="brand-name">Dubois Beauty</div>
+            <div class="brand-tagline">Elevate Your Natural Beauty</div>
+            <h1 style="margin: 20px 0 0 0; font-size: 32px;">
+                <% if(timeOfDay === 'morning') { %>
+                    🌅 Morning Skincare Time!
+                <% } else { %>
+                    🌙 Evening Skincare Time!
+                <% } %>
+            </h1>
+            <p style="margin: 10px 0 0 0; font-size: 16px; opacity: 0.9;">
+                Your <%= timeOfDay %> self-care ritual awaits
+            </p>
+        </div>
+        
+        <div class="content">
+            <h2 style="color: #333; margin-bottom: 20px;">Hello <%= name %>,</h2>
+            <p style="font-size: 16px; line-height: 1.7; color: #555;">
+                It's time for your <strong style="color: #667eea;"><%= routineType %> skincare routine</strong>! 
+                This dedicated moment of self-care will keep your skin glowing and healthy.
+            </p>
+            
+            <div class="reminder-card">
+                <div class="routine-time">
+                    <span class="emoji">⏰</span>
+                    Scheduled Time: <span style="color: #f5576c;"><%= scheduledTime %></span>
+                </div>
+                <p style="margin: 0; color: #555; font-size: 15px;">
+                    Your beautiful <strong style="color: #667eea;"><%= skinType %></strong> skin deserves this moment of care and attention. 
+                    Consistency is the secret to radiant skin!
+                </p>
+            </div>
+            
+            <div class="routine-tips">
+                <h3>
+                    <span class="emoji">💡</span>
+                    Expert Tips for Your <%= routineType %> Routine:
+                </h3>
+                <ul>
+                    <% if(routineType === 'AM') { %>
+                        <li><strong>Gentle Cleansing:</strong> Start fresh without stripping natural oils</li>
+                        <li><strong>Serum Application:</strong> Apply to damp skin for better absorption</li>
+                        <li><strong>Sun Protection:</strong> SPF is non-negotiable for daytime defense</li>
+                        <li><strong>Moisture Lock:</strong> Hydrate to maintain skin barrier health</li>
+                    <% } else { %>
+                        <li><strong>Double Cleanse:</strong> Thoroughly remove makeup and pollutants</li>
+                        <li><strong>Active Treatments:</strong> Perfect time for retinol and exfoliants</li>
+                        <li><strong>Overnight Repair:</strong> Use richer formulas for night recovery</li>
+                        <li><strong>Extra Nourishment:</strong> Facial oils boost overnight regeneration</li>
+                    <% } %>
+                </ul>
+            </div>
+            
+            <p style="font-size: 16px; line-height: 1.7; color: #555; text-align: center;">
+                <strong>Remember:</strong> Great skin doesn't happen by chance, it happens by appointment! 
+                Your dedication to this routine will show in your glowing complexion.
+            </p>
+            
+            <div style="text-align: center;">
+                <a href="https://duboisbeauty.co.ke/skincare-timetable" class="button">
+                    View Your Complete Timetable
+                </a>
+            </div>
+        </div>
+        
+        <div class="footer">
+            <div style="margin-bottom: 20px;">
+                <strong>Dubois Beauty</strong><br>
+                Elevating Beauty Through Science and Nature
+            </div>
+            
+            <div class="social-links">
+                <a href="https://duboisbeauty.co.ke">Website</a> • 
+                <a href="https://instagram.com/duboisbeauty">Instagram</a> • 
+                <a href="https://facebook.com/duboisbeauty">Facebook</a>
+            </div>
+            
+            <div class="unsubscribe">
+                <p>
+                    You're receiving this email because you created a personalized skincare timetable with Dubois Beauty.<br>
+                    To stop receiving these reminders, <a href="https://duboisbeauty.co.ke/unsubscribe?email=<%= email %>">unsubscribe here</a>.
+                </p>
+            </div>
+            
+            <div style="margin-top: 20px; padding-top: 20px; border-top: 1px solid #ddd;">
+                <p style="margin: 0; font-size: 12px; color: #888;">
+                    &copy; 2025 Dubois Beauty. All rights reserved.<br>
+                    Transforming skincare routines one reminder at a time.
+                </p>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

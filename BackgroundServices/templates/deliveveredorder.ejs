@@ -3,110 +3,331 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Your Beauty Bliss Order Has Been Delivered</title>
+    <title>Your Dubois Beauty Order Has Been Delivered</title>
     <style type="text/css">
       body {
         margin: 0;
         padding: 0;
-        height: 100vh;
+        min-height: 100vh;
         min-width: 100%;
-        font-family: Arial, sans-serif;
+        font-family: 'Arial', 'Helvetica Neue', Helvetica, sans-serif;
         font-size: 16px;
-        line-height: 1.5;
-        color: #222222;
+        line-height: 1.6;
+        color: #333333;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
       }
 
       a {
-      
+        color: #f5576c;
         text-decoration: none;
+        transition: color 0.3s ease;
+      }
+
+      a:hover {
+        color: #f093fb;
+        text-decoration: underline;
       }
 
       h1 {
-        font-size: 24px;
+        font-size: 32px;
         font-weight: 700;
         line-height: 1.25;
         margin-top: 0;
-        margin-bottom: 15px;
+        margin-bottom: 20px;
+        text-align: center;
+        color: #2d3748;
+        background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+      }
+
+      h2 {
+        font-size: 24px;
+        font-weight: 600;
+        color: #4a5568;
+        margin-bottom: 20px;
         text-align: center;
       }
 
       p {
         margin-top: 0;
-        margin-bottom: 24px;
+        margin-bottom: 20px;
+        color: #4a5568;
       }
 
       .email-wrapper {
         max-width: 700px;
-        margin: 0 auto;
-        background-color: #fff;
-        padding: 20px;
+        margin: 40px auto;
+        background-color: #ffffff;
+        border-radius: 20px;
+        overflow: hidden;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15);
       }
 
       .email-header {
-        background-color: #1e1e1e;
-        padding: 30px;
-        color: #f086d9;
+        background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        padding: 40px 30px 30px;
+        color: white;
         text-align: center;
+        position: relative;
+      }
+
+      .logo-container {
+        margin-bottom: 20px;
+      }
+
+      .logo {
+        max-width: 180px;
+        height: auto;
+        border-radius: 12px;
+        box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
+      }
+
+      .brand-name {
+        font-size: 28px;
+        font-weight: bold;
+        margin: 15px 0 5px;
+        letter-spacing: 0.5px;
+        color: white;
+      }
+
+      .brand-tagline {
+        font-size: 16px;
+        opacity: 0.9;
+        font-weight: 300;
+        color: white;
       }
 
       .email-body {
-        padding: 14px;
-        background-color: #f4f3f3;
-        height: 70vh;
+        padding: 40px;
+        background-color: #ffffff;
       }
 
-      .email-footer {
-        background-color: #1e1e1e;
-        padding: 14px;
-        color: #d55fbb;
+      .delivery-badge {
+        background: linear-gradient(135deg, #48bb78 0%, #38a169 100%);
+        color: white;
+        padding: 12px 24px;
+        border-radius: 25px;
+        font-weight: bold;
         text-align: center;
+        display: inline-block;
+        margin: 0 auto 30px;
+        box-shadow: 0 4px 15px rgba(72, 187, 120, 0.3);
+      }
+
+      .pickup-info {
+        background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+        border-radius: 15px;
+        padding: 25px;
+        margin: 25px 0;
+        border-left: 5px solid #667eea;
+      }
+
+      .pickup-info strong {
+        color: #2d3748;
+        font-size: 18px;
+      }
+
+      .divider {
+        height: 2px;
+        background: linear-gradient(90deg, transparent, #667eea, transparent);
+        margin: 30px 0;
       }
 
       .product-list {
-        margin: 20px 0;
+        margin: 30px 0;
       }
 
       .product-item {
         display: flex;
         align-items: center;
-        margin-bottom: 20px;
+        padding: 20px;
+        margin-bottom: 15px;
+        background: #f8f9fa;
+        border-radius: 12px;
+        border: 1px solid #e9ecef;
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+      }
+
+      .product-item:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
       }
 
       .product-img {
-        max-width: 100px;
+        max-width: 80px;
+        height: 80px;
+        object-fit: cover;
+        border-radius: 8px;
         margin-right: 20px;
+        border: 2px solid #e9ecef;
       }
 
       .product-details {
+        flex: 1;
         font-size: 14px;
       }
 
-      img {
-        max-width: 100%;
-        height: auto;
+      .product-details p {
+        margin: 5px 0;
+      }
+
+      .product-title {
+        font-weight: 600;
+        color: #2d3748;
+        font-size: 16px;
+      }
+
+      .cta-button {
+        display: inline-block;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 15px 35px;
+        text-decoration: none;
+        border-radius: 30px;
+        font-weight: bold;
+        margin: 20px 0;
+        transition: all 0.3s ease;
+        box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        text-align: center;
+      }
+
+      .cta-button:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 25px rgba(102, 126, 234, 0.6);
+        text-decoration: none;
+        color: white;
+      }
+
+      .support-section {
+        text-align: center;
+        margin-top: 30px;
+        padding-top: 30px;
+        border-top: 1px solid #e9ecef;
+      }
+
+      .email-footer {
+        background: linear-gradient(135deg, #2d3748 0%, #1a202c 100%);
+        padding: 40px 30px;
+        color: #a0aec0;
+        text-align: center;
+      }
+
+      .social-links {
+        margin: 20px 0;
+      }
+
+      .social-links a {
+        display: inline-block;
+        margin: 0 15px;
+        color: #a0aec0;
+        text-decoration: none;
+        font-weight: 500;
+        transition: color 0.3s ease;
+      }
+
+      .social-links a:hover {
+        color: #f5576c;
+      }
+
+      .unsubscribe {
+        margin-top: 20px;
+        font-size: 12px;
+      }
+
+      .unsubscribe a {
+        color: #a0aec0;
+        text-decoration: underline;
+      }
+
+      @media (max-width: 600px) {
+        .email-wrapper {
+          margin: 20px;
+          border-radius: 15px;
+        }
+        
+        .email-body {
+          padding: 30px 25px;
+        }
+        
+        .email-header {
+          padding: 30px 20px 25px;
+        }
+        
+        .logo {
+          max-width: 140px;
+        }
+        
+        .brand-name {
+          font-size: 24px;
+        }
+        
+        .product-item {
+          flex-direction: column;
+          text-align: center;
+        }
+        
+        .product-img {
+          margin-right: 0;
+          margin-bottom: 15px;
+        }
+        
+        h1 {
+          font-size: 28px;
+        }
+        
+        h2 {
+          font-size: 22px;
+        }
       }
     </style>
   </head>
   <body>
     <div class="email-wrapper">
       <div class="email-header">
-        <img
-          src="https://res.cloudinary.com/dap91fhxh/image/upload/v1723705045/blisslogo1_hefbyn.png"
-          height="200px"
-          width="200px"
-          alt="Beauty Bliss Logo"
-        />
+        <div class="logo-container">
+          <img
+            src="https://res.cloudinary.com/dap91fhxh/image/upload/v1759863437/Screenshot_from_2025-10-07_21-56-04_sspduo.png"
+            alt="Dubois Beauty"
+            class="logo"
+          />
+        </div>
+        <div class="brand-name">Dubois Beauty</div>
+        <div class="brand-tagline">Elevate Your Natural Beauty</div>
       </div>
+      
       <div class="email-body">
-        <h1>Your Order Has Been Delivered</h1>
-        <p>Hello <%= name %>,</p>
+        <div style="text-align: center;">
+          <div class="delivery-badge">
+            🎉 ORDER DELIVERED SUCCESSFULLY!
+          </div>
+        </div>
+
+        <h1>Your Beauty Journey Continues!</h1>
+        
+        <p>Hello <strong><%= name %></strong>,</p>
+        
         <p>
-          Great news! Your Beauty Bliss order has been delivered and is ready
-          for pick up at the following location:
+          Wonderful news! Your Dubois Beauty order has been delivered and is ready 
+          for you to experience the transformation. We're excited for you to begin 
+          your journey to radiant, healthy skin!
         </p>
-        <p><strong>Pickup Station:</strong> Kansas, 1234 DownTown, USA</p>
+
+        <div class="pickup-info">
+          <p><strong>📍 Pickup Location:</strong></p>
+          <p style="font-size: 18px; margin: 10px 0; color: #2d3748;">
+            Kansas, 1234 DownTown, USA
+          </p>
+          <p style="margin: 5px 0; color: #718096;">
+            Please bring your order confirmation and valid ID for pickup
+          </p>
+        </div>
+
         <div class="divider"></div>
-        <h2>Order Summary</h2>
+
+        <h2>Your Order Summary</h2>
+        
         <div class="product-list">
           <% products.forEach(function(product) { %>
           <div class="product-item">
@@ -116,18 +337,63 @@
               alt="<%= product.title %>"
             />
             <div class="product-details">
-              <p><strong>Product:</strong> <%= product.title %></p>
+              <p class="product-title"><%= product.title %></p>
               <p><strong>Quantity:</strong> <%= product.quantity %></p>
               <p><strong>Price:</strong> $<%= product.price %></p>
             </div>
           </div>
           <% }); %>
         </div>
-        <p>If you have any questions or need further assistance, feel free to <a href="">contact us</a>.</p>
-        <p>Thank you for shopping with us!</p>
+
+        <div style="text-align: center;">
+          <a href="https://duboisbeauty.co.ke/track-order" class="cta-button">
+            Track Your Order
+          </a>
+        </div>
+
+        <div class="support-section">
+          <p>
+            If you have any questions about your products or need guidance on how to use them, 
+            our beauty experts are here to help!
+          </p>
+          <p>
+            <a href="https://duboisbeauty.co.ke/contact" style="color: #667eea; font-weight: 600;">
+              Contact Our Support Team
+            </a>
+          </p>
+        </div>
+
+        <p style="text-align: center; font-style: italic; color: #718096; margin-top: 30px;">
+          "Beautiful skin requires commitment, not a miracle."<br>
+          We're honored to be part of your skincare journey.
+        </p>
       </div>
+      
       <div class="email-footer">
-        <p>&copy;2024 Beauty Bliss. All rights reserved.</p>
+        <div style="margin-bottom: 20px;">
+          <strong style="color: #f5576c;">Dubois Beauty</strong><br>
+          <span style="color: #a0aec0;">Elevating Beauty Through Science and Nature</span>
+        </div>
+        
+        <div class="social-links">
+          <a href="https://duboisbeauty.co.ke">Website</a> • 
+          <a href="https://instagram.com/duboisbeauty">Instagram</a> • 
+          <a href="https://facebook.com/duboisbeauty">Facebook</a>
+        </div>
+        
+        <div class="unsubscribe">
+          <p>
+            You're receiving this email because you placed an order with Dubois Beauty.<br>
+            <a href="https://duboisbeauty.co.ke/unsubscribe?email=<%= email %>">Unsubscribe from delivery notifications</a>
+          </p>
+        </div>
+        
+        <div style="margin-top: 30px; padding-top: 20px; border-top: 1px solid #4a5568;">
+          <p style="margin: 0; font-size: 12px; color: #718096;">
+            &copy; 2025 Dubois Beauty. All rights reserved.<br>
+            Transforming beauty routines with premium skincare solutions.
+          </p>
+        </div>
       </div>
     </div>
   </body>
