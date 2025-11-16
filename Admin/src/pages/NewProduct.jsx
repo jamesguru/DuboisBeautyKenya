@@ -1,4 +1,4 @@
-import { FaPlus, FaTrash, FaSearch } from 'react-icons/fa';
+import { FaPlus, FaTrash, FaSearch, FaBold, FaItalic, FaListUl, FaListOl } from 'react-icons/fa';
 import axios from "axios";
 import { userRequest } from '../requestMethods';
 import { useState, useRef, useEffect } from 'react';
@@ -18,6 +18,7 @@ const NewProduct = () => {
     categories: '',
   });
   const fileInputRef = useRef(null);
+  const textareaRef = useRef(null);
 
   // Complete beauty and cosmetics data
   const beautyData = {
@@ -174,6 +175,19 @@ const NewProduct = () => {
     ]
   };
 
+  // Auto-resize textarea
+  const autoResizeTextarea = () => {
+    const textarea = textareaRef.current;
+    if (textarea) {
+      textarea.style.height = 'auto';
+      textarea.style.height = textarea.scrollHeight + 'px';
+    }
+  };
+
+  useEffect(() => {
+    autoResizeTextarea();
+  }, [inputs.desc]);
+
   // Filtered options based on search
   const getFilteredOptions = (field) => {
     const searchTerm = searchTerms[field].toLowerCase();
@@ -305,6 +319,59 @@ const NewProduct = () => {
     setInputs((prev) => {
       return { ...prev, [e.target.name]: e.target.value };
     });
+  };
+
+  // Formatting functions for rich text
+  const insertFormatting = (type) => {
+    const textarea = textareaRef.current;
+    if (!textarea) return;
+
+    const start = textarea.selectionStart;
+    const end = textarea.selectionEnd;
+    const selectedText = inputs.desc?.substring(start, end) || '';
+    let newText = inputs.desc || '';
+    let newCursorPos = start;
+
+    switch (type) {
+      case 'bold':
+        newText = newText.substring(0, start) + '**' + selectedText + '**' + newText.substring(end);
+        newCursorPos = start + 2 + selectedText.length + 2;
+        break;
+      case 'italic':
+        newText = newText.substring(0, start) + '*' + selectedText + '*' + newText.substring(end);
+        newCursorPos = start + 1 + selectedText.length + 1;
+        break;
+      case 'bullet':
+        newText = newText.substring(0, start) + '• ' + selectedText + newText.substring(end);
+        newCursorPos = start + 2 + selectedText.length;
+        break;
+      case 'number':
+        newText = newText.substring(0, start) + '1. ' + selectedText + newText.substring(end);
+        newCursorPos = start + 3 + selectedText.length;
+        break;
+      case 'newline':
+        newText = newText.substring(0, start) + '\n• ' + newText.substring(start);
+        newCursorPos = start + 3;
+        break;
+      default:
+        return;
+    }
+
+    setInputs(prev => ({ ...prev, desc: newText }));
+    
+    // Set cursor position after state update
+    setTimeout(() => {
+      textarea.focus();
+      textarea.setSelectionRange(newCursorPos, newCursorPos);
+      autoResizeTextarea();
+    }, 0);
+  };
+
+  const handleKeyDown = (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      insertFormatting('newline');
+    }
   };
 
   const handleUpload = async (e) => {
@@ -532,15 +599,71 @@ const NewProduct = () => {
                     <label className="block text-sm font-medium text-gray-600 mb-2">
                       Product Description *
                     </label>
+                    
+                    {/* Formatting Toolbar */}
+                    <div className="flex items-center gap-2 mb-2 p-2 bg-gray-50 rounded-lg border">
+                      <button
+                        type="button"
+                        onClick={() => insertFormatting('bold')}
+                        className="p-2 hover:bg-gray-200 rounded transition-colors"
+                        title="Bold"
+                      >
+                        <FaBold className="text-sm" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => insertFormatting('italic')}
+                        className="p-2 hover:bg-gray-200 rounded transition-colors"
+                        title="Italic"
+                      >
+                        <FaItalic className="text-sm" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => insertFormatting('bullet')}
+                        className="p-2 hover:bg-gray-200 rounded transition-colors"
+                        title="Bullet List"
+                      >
+                        <FaListUl className="text-sm" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => insertFormatting('number')}
+                        className="p-2 hover:bg-gray-200 rounded transition-colors"
+                        title="Numbered List"
+                      >
+                        <FaListOl className="text-sm" />
+                      </button>
+                      <span className="text-xs text-gray-500 ml-2">
+                        Press Enter for new bullet point
+                      </span>
+                    </div>
+                    
                     <textarea
+                      ref={textareaRef}
                       name="desc"
                       required
-                      rows={4}
                       value={inputs.desc || ''}
                       onChange={handleChange}
-                      placeholder="Describe the product features and benefits"
-                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                      onKeyDown={handleKeyDown}
+                      placeholder="Describe the product features and benefits...
+• Use bullet points by pressing Enter
+• **Bold** important features
+• *Italicize* key benefits
+• Add numbered lists for steps"
+                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none min-h-[120px]"
+                      style={{ minHeight: '120px' }}
                     />
+                    
+                    {/* Character count and formatting tips */}
+                    <div className="flex justify-between items-center mt-1">
+                      <span className="text-xs text-gray-500">
+                        {inputs.desc?.length || 0} characters
+                      </span>
+                      <span className="text-xs text-gray-500">
+                        Supports: • Bullets • **Bold** • *Italic*
+                      </span>
+                    </div>
                   </div>
 
                   <div>

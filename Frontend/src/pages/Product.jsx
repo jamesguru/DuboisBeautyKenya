@@ -1,5 +1,5 @@
 import StarRatings from 'react-star-ratings';
-import { FaMinus, FaPlus, FaHeart, FaShare, FaCheck, FaChevronLeft, FaChevronRight, FaPause, FaPlay } from 'react-icons/fa';
+import { FaMinus, FaPlus, FaHeart, FaShare, FaCheck, FaChevronLeft, FaChevronRight, FaPause, FaPlay, FaTag, FaDownload, FaTimes, FaCopy, FaWhatsapp, FaInstagram, FaFacebookF, FaLinkedinIn } from 'react-icons/fa';
 import { useLocation } from 'react-router-dom';
 import { userRequest } from "../requestMethods";
 import { useState, useEffect, useRef } from 'react';
@@ -9,6 +9,8 @@ import "react-toastify/dist/ReactToastify.css";
 import { addProduct } from '../redux/cartRedux';
 import { showAverageRating } from "../components/Ratings"
 import { trackPageView, trackButtonClick, trackUserAction } from '../utils/analytics';
+import jsPDF from 'jspdf';
+import QRCode from 'qrcode';
 
 const Product = () => {
   const location = useLocation();
@@ -19,12 +21,445 @@ const Product = () => {
   const [isWishlisted, setIsWishlisted] = useState(false);
   const [autoSlide, setAutoSlide] = useState(true);
   const [isHovering, setIsHovering] = useState(false);
+  const [downloadingManual, setDownloadingManual] = useState(false);
+  const [showSharePopup, setShowSharePopup] = useState(false);
   const dispatch = useDispatch();
   const cart = useSelector((state) => state.cart)
   const user = useSelector((state) => state.user);
   const autoSlideRef = useRef(null);
 
   let price;
+
+  // Calculate discount percentage
+  const calculateDiscountPercentage = () => {
+    if (product.originalPrice && product.discountedPrice) {
+      const discount = ((product.originalPrice - product.discountedPrice) / product.originalPrice) * 100;
+      return Math.round(discount);
+    }
+    return 0;
+  };
+
+  const discountPercentage = calculateDiscountPercentage();
+
+  // Format description with rich text for PDF
+  const formatDescriptionForPDF = (text) => {
+    if (!text) return '';
+    
+    // Remove markdown formatting for PDF
+    text = text.replace(/\*\*(.*?)\*\*/g, '$1');
+    text = text.replace(/\*(.*?)\*/g, '$1');
+    
+    return text;
+  };
+
+  // Format description with rich text for HTML display
+  const formatDescription = (text) => {
+    if (!text) return '';
+    
+    // Replace **bold** with <strong>
+    text = text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+    
+    // Replace *italic* with <em>
+    text = text.replace(/\*(.*?)\*/g, '<em>$1</em>');
+    
+    // Replace bullet points and new lines
+    const lines = text.split('\n');
+    const formattedLines = lines.map(line => {
+      if (line.trim().startsWith('•')) {
+        return `<li class="flex items-start mb-2"><span class="text-pink-500 mr-3 mt-1">•</span><span>${line.replace('•', '').trim()}</span></li>`;
+      } else if (line.trim().match(/^\d+\./)) {
+        return `<li class="flex items-start mb-2"><span class="text-pink-500 mr-3 mt-1">${line.split('.')[0]}.</span><span>${line.substring(line.indexOf('.') + 1).trim()}</span></li>`;
+      } else if (line.trim() === '') {
+        return '<br/>';
+      } else {
+        return `<p class="mb-3">${line}</p>`;
+      }
+    });
+    
+    // Check if we have any list items
+    const hasListItems = formattedLines.some(line => line.includes('<li'));
+    
+    if (hasListItems) {
+      return `<div class="space-y-3">${formattedLines.join('')}</div>`;
+    }
+    
+    return formattedLines.join('');
+  };
+
+  // Load image and convert to base64 for PDF
+  const loadImageAsBase64 = (url) => {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.crossOrigin = 'Anonymous';
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = img.width;
+        canvas.height = img.height;
+        ctx.drawImage(img, 0, 0);
+        resolve(canvas.toDataURL('image/png'));
+      };
+      img.onerror = reject;
+      img.src = url;
+    });
+  };
+
+  // Share functionality
+  const handleShare = () => {
+    setShowSharePopup(true);
+    
+    // Analytics: Track share popup open
+    trackButtonClick('product_share_popup_open', {
+      product_id: product._id,
+      product_name: product.title
+    });
+  };
+
+  const closeSharePopup = () => {
+    setShowSharePopup(false);
+  };
+
+  const copyToClipboard = () => {
+    navigator.clipboard.writeText(window.location.href);
+    toast.success("Product link copied to clipboard!");
+    
+    // Analytics: Track copy link
+    trackButtonClick('product_share_copy_link', {
+      product_id: product._id,
+      product_name: product.title
+    });
+  };
+
+  const shareOnSocialMedia = (platform) => {
+    const shareUrl = window.location.href;
+    const title = `Check out ${product.title} from Dubois Beauty`;
+    const text = product.desc ? product.desc.substring(0, 100) + '...' : 'Amazing beauty product from Dubois Beauty';
+    
+    let shareLink = '';
+    
+    switch (platform) {
+      case 'whatsapp':
+        shareLink = `https://wa.me/?text=${encodeURIComponent(title + ' ' + shareUrl)}`;
+        break;
+      case 'facebook':
+        shareLink = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`;
+        break;
+      case 'instagram':
+        // Instagram doesn't have direct sharing, so we copy to clipboard
+        navigator.clipboard.writeText(shareUrl);
+        toast.success("Product link copied! You can now share it on Instagram.");
+        // Analytics: Track Instagram share attempt
+        trackButtonClick('product_share_instagram', {
+          product_id: product._id,
+          product_name: product.title
+        });
+        return;
+      case 'linkedin':
+        shareLink = `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(shareUrl)}`;
+        break;
+      default:
+        return;
+    }
+    
+    window.open(shareLink, '_blank', 'width=600,height=400');
+    
+    // Analytics: Track social media share
+    trackButtonClick('product_share_social', {
+      product_id: product._id,
+      product_name: product.title,
+      platform: platform
+    });
+  };
+
+  // Download Manual Function
+  const downloadManual = async () => {
+    if (!product.desc) {
+      toast.error("No product description available for manual");
+      return;
+    }
+
+    setDownloadingManual(true);
+    
+    // Analytics: Track manual download
+    trackButtonClick('product_manual_download', {
+      product_id: product._id,
+      product_name: product.title,
+      user_logged_in: !!user.currentUser
+    });
+
+    try {
+      const pdf = new jsPDF();
+      const pageWidth = pdf.internal.pageSize.getWidth();
+      const pageHeight = pdf.internal.pageSize.getHeight();
+      
+      // Dubois Beauty colors - Black and Gold theme
+      const blackColor = [0, 0, 0]; // Black
+      const goldColor = [212, 175, 55]; // Gold
+      const lightGold = [245, 230, 180]; // Light Gold for backgrounds
+      const pinkColor = [219, 39, 119]; // Pink for QR code
+      
+      // Load logo image
+      const logoUrl = 'https://res.cloudinary.com/dap91fhxh/image/upload/v1759863437/Screenshot_from_2025-10-07_21-56-04_sspduo.png';
+      
+      try {
+        // Add header with black background
+        pdf.setFillColor(...blackColor);
+        pdf.rect(0, 0, pageWidth, 50, 'F');
+        
+        // Add logo to PDF
+        const logoDataUrl = await loadImageAsBase64(logoUrl);
+        pdf.addImage(logoDataUrl, 'PNG', 20, 10, 30, 30);
+        
+        // Dubois Beauty text in gold
+        pdf.setTextColor(...goldColor);
+        pdf.setFontSize(16);
+        pdf.setFont('helvetica', 'bold');
+        pdf.text('DUBOIS BEAUTY', 60, 25);
+        pdf.setFontSize(10);
+        pdf.setFont('helvetica', 'normal');
+        pdf.text('Premium Skincare Solutions', 60, 32);
+        
+      } catch (logoError) {
+        console.log('Logo loading failed, using fallback:', logoError);
+        // Fallback: Simple text logo
+        pdf.setFillColor(...blackColor);
+        pdf.rect(0, 0, pageWidth, 40, 'F');
+        pdf.setTextColor(...goldColor);
+        pdf.setFontSize(16);
+        pdf.setFont('helvetica', 'bold');
+        pdf.text('DUBOIS BEAUTY', pageWidth / 2, 25, { align: 'center' });
+      }
+      
+      let yPosition = 60;
+      
+      // Product title in black
+      pdf.setTextColor(...blackColor);
+      pdf.setFontSize(18);
+      pdf.setFont('helvetica', 'bold');
+      const titleLines = pdf.splitTextToSize(product.title.toUpperCase(), pageWidth - 40);
+      titleLines.forEach((line, index) => {
+        pdf.text(line, pageWidth / 2, yPosition + (index * 7), { align: 'center' });
+      });
+      yPosition += (titleLines.length * 7) + 5;
+      
+      // Serial Number in gold
+      pdf.setTextColor(...goldColor);
+      pdf.setFontSize(10);
+      pdf.setFont('helvetica', 'bold');
+      pdf.text(`Serial Number: ${product._id}`, pageWidth / 2, yPosition, { align: 'center' });
+      
+      yPosition += 15;
+      
+      // Add product image if available
+      if (product.img && product.img.length > 0) {
+        try {
+          const productImageDataUrl = await loadImageAsBase64(product.img[0]);
+          pdf.addImage(productImageDataUrl, 'JPEG', pageWidth / 2 - 40, yPosition, 80, 80);
+          yPosition += 90;
+        } catch (imageError) {
+          console.log('Product image loading failed:', imageError);
+        }
+      }
+      
+      // Usage Instructions header with gold background
+      pdf.setFillColor(...goldColor);
+      pdf.rect(20, yPosition, pageWidth - 40, 12, 'F');
+      pdf.setTextColor(...blackColor);
+      pdf.setFontSize(12);
+      pdf.setFont('helvetica', 'bold');
+      pdf.text('PRODUCT USAGE MANUAL', pageWidth / 2, yPosition + 8, { align: 'center' });
+      
+      yPosition += 20;
+      
+      // Product description in black
+      pdf.setTextColor(...blackColor);
+      pdf.setFontSize(10);
+      pdf.setFont('helvetica', 'normal');
+      
+      const description = formatDescriptionForPDF(product.desc);
+      const splitText = pdf.splitTextToSize(description, pageWidth - 40);
+      
+      splitText.forEach((line, index) => {
+        if (yPosition > pageHeight - 50) {
+          pdf.addPage();
+          yPosition = 30;
+          // Add gold border to new page
+          pdf.setDrawColor(...goldColor);
+          pdf.setLineWidth(0.5);
+          pdf.rect(10, 10, pageWidth - 20, pageHeight - 20);
+        }
+        pdf.text(line, 20, yPosition);
+        yPosition += 6;
+      });
+      
+      yPosition += 10;
+      
+      // Key Features section with light gold background
+      if ((product.concern && product.concern.length > 0) || (product.skintype && product.skintype.length > 0)) {
+        if (yPosition > pageHeight - 100) {
+          pdf.addPage();
+          yPosition = 30;
+          // Add gold border to new page
+          pdf.setDrawColor(...goldColor);
+          pdf.setLineWidth(0.5);
+          pdf.rect(10, 10, pageWidth - 20, pageHeight - 20);
+        }
+        
+        pdf.setFillColor(...lightGold);
+        pdf.rect(20, yPosition, pageWidth - 40, 12, 'F');
+        pdf.setTextColor(...blackColor);
+        pdf.setFontSize(11);
+        pdf.setFont('helvetica', 'bold');
+        pdf.text('KEY FEATURES & BENEFITS', pageWidth / 2, yPosition + 8, { align: 'center' });
+        
+        yPosition += 20;
+        pdf.setTextColor(...blackColor);
+        pdf.setFontSize(9);
+        
+        // Skin Concerns
+        if (product.concern && product.concern.length > 0) {
+          pdf.setFont('helvetica', 'bold');
+          pdf.text('Targeted Skin Concerns:', 20, yPosition);
+          yPosition += 6;
+          pdf.setFont('helvetica', 'normal');
+          product.concern.forEach((concern, index) => {
+            if (yPosition > pageHeight - 30) {
+              pdf.addPage();
+              yPosition = 30;
+              // Add gold border to new page
+              pdf.setDrawColor(...goldColor);
+              pdf.setLineWidth(0.5);
+              pdf.rect(10, 10, pageWidth - 20, pageHeight - 20);
+            }
+            pdf.text(`• ${concern}`, 25, yPosition);
+            yPosition += 5;
+          });
+          yPosition += 5;
+        }
+        
+        // Skin Types
+        if (product.skintype && product.skintype.length > 0) {
+          if (yPosition > pageHeight - 30) {
+            pdf.addPage();
+            yPosition = 30;
+            // Add gold border to new page
+            pdf.setDrawColor(...goldColor);
+            pdf.setLineWidth(0.5);
+            pdf.rect(10, 10, pageWidth - 20, pageHeight - 20);
+          }
+          pdf.setFont('helvetica', 'bold');
+          pdf.text('Recommended Skin Types:', 20, yPosition);
+          yPosition += 6;
+          pdf.setFont('helvetica', 'normal');
+          product.skintype.forEach((type, index) => {
+            if (yPosition > pageHeight - 30) {
+              pdf.addPage();
+              yPosition = 30;
+              // Add gold border to new page
+              pdf.setDrawColor(...goldColor);
+              pdf.setLineWidth(0.5);
+              pdf.rect(10, 10, pageWidth - 20, pageHeight - 20);
+            }
+            pdf.text(`• ${type}`, 25, yPosition);
+            yPosition += 5;
+          });
+        }
+      }
+      
+      // Generate QR Code in Pink
+      try {
+        if (yPosition > pageHeight - 100) {
+          pdf.addPage();
+          yPosition = 30;
+          // Add gold border to new page
+          pdf.setDrawColor(...goldColor);
+          pdf.setLineWidth(0.5);
+          pdf.rect(10, 10, pageWidth - 20, pageHeight - 20);
+        }
+        
+        const productUrl = `https://www.duboisbeauty.co.ke/product/${product._id}`;
+        const qrCodeDataUrl = await QRCode.toDataURL(productUrl, {
+          width: 80,
+          margin: 1,
+          color: {
+            dark: `#db2777`, // Pink color
+            light: '#FFFFFF'
+          }
+        });
+        
+        // QR Code section with gold background
+        pdf.setFillColor(...goldColor);
+        pdf.rect(20, yPosition, pageWidth - 40, 15, 'F');
+        pdf.setTextColor(...blackColor);
+        pdf.setFontSize(11);
+        pdf.setFont('helvetica', 'bold');
+        pdf.text('SCAN FOR MORE INFORMATION', pageWidth / 2, yPosition + 10, { align: 'center' });
+        
+        yPosition += 25;
+        
+        // Add Pink QR Code
+        pdf.addImage(qrCodeDataUrl, 'PNG', pageWidth / 2 - 25, yPosition, 50, 50);
+        
+        yPosition += 60;
+        
+        // QR Code description
+        pdf.setTextColor(...blackColor);
+        pdf.setFontSize(9);
+        pdf.setFont('helvetica', 'normal');
+        pdf.text('Scan this QR code to view this product online', pageWidth / 2, yPosition, { align: 'center' });
+        pdf.text('or visit:', pageWidth / 2, yPosition + 5, { align: 'center' });
+        pdf.setTextColor(...goldColor);
+        pdf.setFont('helvetica', 'bold');
+        pdf.text(`duboisbeauty.co.ke/product/${product._id}`, pageWidth / 2, yPosition + 12, { align: 'center' });
+        
+      } catch (qrError) {
+        console.log('QR Code generation failed:', qrError);
+      }
+      
+      // Add gold border to all pages
+      const pageCount = pdf.internal.getNumberOfPages();
+      for (let i = 1; i <= pageCount; i++) {
+        pdf.setPage(i);
+        
+        // Add gold border
+        pdf.setDrawColor(...goldColor);
+        pdf.setLineWidth(0.5);
+        pdf.rect(10, 10, pageWidth - 20, pageHeight - 20);
+        
+        // Dubois Beauty watermark in light gold
+        pdf.setTextColor(...lightGold);
+        pdf.setFontSize(20);
+        pdf.setFont('helvetica', 'bold');
+        pdf.text('DUBOIS BEAUTY', pageWidth / 2, pageHeight / 2, { 
+          align: 'center',
+          angle: 45 
+        });
+        
+        // Serial number watermark
+        pdf.setTextColor(220, 220, 220);
+        pdf.setFontSize(8);
+        pdf.setFont('helvetica', 'normal');
+        pdf.text(`SN: ${product._id}`, pageWidth - 25, pageHeight - 15, { angle: 45 });
+      }
+      
+      // Footer on last page
+      pdf.setPage(pageCount);
+      pdf.setTextColor(...blackColor);
+      pdf.setFontSize(8);
+      pdf.text(`Generated on ${new Date().toLocaleDateString()} • Dubois Beauty - Premium Skincare Solutions`, pageWidth / 2, pageHeight - 10, { align: 'center' });
+      
+      // Save the PDF
+      pdf.save(`${product.title.replace(/[^a-zA-Z0-9]/g, '_')}_Manual.pdf`);
+      
+      toast.success("Product manual downloaded successfully!");
+      
+    } catch (error) {
+      console.error('Error generating PDF:', error);
+      toast.error("Failed to download manual. Please try again.");
+    } finally {
+      setDownloadingManual(false);
+    }
+  };
 
   // Analytics: Track page view
   useEffect(() => {
@@ -40,10 +475,11 @@ const Product = () => {
         product_category: product.categories?.[0],
         product_price: product.discountedPrice || product.originalPrice,
         has_discount: !!product.discountedPrice,
+        discount_percentage: discountPercentage,
         user_logged_in: !!user.currentUser
       });
     }
-  }, [product, user.currentUser]);
+  }, [product, user.currentUser, discountPercentage]);
 
   const handleQuantity = (action) => {
     const oldQuantity = quantity;
@@ -78,7 +514,8 @@ const Product = () => {
           product_id: res.data._id,
           product_name: res.data.title,
           images_count: res.data.img?.length || 0,
-          has_discount: !!res.data.discountedPrice
+          has_discount: !!res.data.discountedPrice,
+          discount_percentage: calculateDiscountPercentage()
         });
         
         // Set the first image as selected by default
@@ -234,6 +671,7 @@ const Product = () => {
       quantity: quantity,
       total_price: price * quantity,
       has_discount: !!product.discountedPrice,
+      discount_percentage: discountPercentage,
       user_logged_in: !!user.currentUser
     });
 
@@ -262,29 +700,6 @@ const Product = () => {
     });
     
     toast.success(newWishlistState ? "Added to wishlist" : "Removed from wishlist");
-  }
-
-  const handleShare = () => {
-    // Analytics: Track share action
-    trackButtonClick('product_share', {
-      product_id: product._id,
-      product_name: product.title,
-      share_method: 'web_share' // You can track different share methods
-    });
-    
-    if (navigator.share) {
-      navigator.share({
-        title: product.title,
-        text: product.desc,
-        url: window.location.href,
-      })
-      .then(() => console.log('Successful share'))
-      .catch((error) => console.log('Error sharing:', error));
-    } else {
-      // Fallback: Copy to clipboard
-      navigator.clipboard.writeText(window.location.href);
-      toast.success("Product link copied to clipboard!");
-    }
   }
 
   const handleFeatureClick = (featureType, value) => {
@@ -328,11 +743,96 @@ const Product = () => {
           theme="light"
         />
 
+        {/* Share Popup */}
+        {showSharePopup && (
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+            <div className="bg-white rounded-2xl shadow-xl max-w-md w-full p-6">
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="text-xl font-bold text-gray-800">Share this product</h3>
+                <button 
+                  onClick={closeSharePopup}
+                  className="text-gray-400 hover:text-gray-600 transition-colors"
+                >
+                  <FaTimes className="text-xl" />
+                </button>
+              </div>
+              
+              <div className="mb-4">
+                <p className="text-gray-600 mb-2">Product link:</p>
+                <div className="flex gap-2">
+                  <input 
+                    type="text" 
+                    value={window.location.href}
+                    readOnly
+                    className="flex-1 px-3 py-2 border border-gray-300 rounded-lg text-sm bg-gray-50"
+                  />
+                  <button 
+                    onClick={copyToClipboard}
+                    className="bg-pink-600 hover:bg-pink-700 text-white px-4 py-2 rounded-lg transition-colors flex items-center gap-2"
+                  >
+                    <FaCopy className="text-sm" />
+                    Copy
+                  </button>
+                </div>
+              </div>
+              
+              <div className="mb-4">
+                <p className="text-gray-600 mb-3">Share on social media:</p>
+                <div className="grid grid-cols-2 gap-3">
+                  <button 
+                    onClick={() => shareOnSocialMedia('whatsapp')}
+                    className="bg-green-500 hover:bg-green-600 text-white py-3 rounded-lg transition-colors flex items-center justify-center gap-2"
+                  >
+                    <FaWhatsapp className="text-lg" />
+                    WhatsApp
+                  </button>
+                  <button 
+                    onClick={() => shareOnSocialMedia('facebook')}
+                    className="bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-lg transition-colors flex items-center justify-center gap-2"
+                  >
+                    <FaFacebookF className="text-lg" />
+                    Facebook
+                  </button>
+                  <button 
+                    onClick={() => shareOnSocialMedia('instagram')}
+                    className="bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600 text-white py-3 rounded-lg transition-colors flex items-center justify-center gap-2"
+                  >
+                    <FaInstagram className="text-lg" />
+                    Instagram
+                  </button>
+                  <button 
+                    onClick={() => shareOnSocialMedia('linkedin')}
+                    className="bg-blue-700 hover:bg-blue-800 text-white py-3 rounded-lg transition-colors flex items-center justify-center gap-2"
+                  >
+                    <FaLinkedinIn className="text-lg" />
+                    LinkedIn
+                  </button>
+                </div>
+              </div>
+              
+              <button 
+                onClick={closeSharePopup}
+                className="w-full bg-gray-200 hover:bg-gray-300 text-gray-800 py-3 rounded-lg transition-colors font-medium"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        )}
+
         <div className="flex flex-col lg:flex-row gap-10">
           {/* Product Images */}
           <div className="flex-1">
             <div className="sticky top-28">
               <div className="bg-white rounded-2xl shadow-lg p-6">
+                {/* Discount Badge */}
+                {discountPercentage > 0 && (
+                  <div className="absolute top-6 left-6 z-10 bg-gradient-to-r from-pink-600 to-rose-600 text-white px-4 py-2 rounded-full shadow-lg flex items-center gap-2">
+                    <FaTag className="text-sm" />
+                    <span className="font-bold text-sm">{discountPercentage}% OFF</span>
+                  </div>
+                )}
+
                 {/* Main Image with Navigation */}
                 <div 
                   className="relative h-96 mb-4 rounded-xl overflow-hidden group"
@@ -398,9 +898,9 @@ const Product = () => {
                   
                   <button 
                     onClick={toggleWishlist}
-                    className="absolute top-4 right-4 bg-white p-3 rounded-full shadow-md hover:bg-rose-50 transition-all duration-300 hover:scale-110"
+                    className="absolute top-4 right-4 bg-white p-3 rounded-full shadow-md hover:bg-pink-50 transition-all duration-300 hover:scale-110"
                   >
-                    <FaHeart className={isWishlisted ? "text-rose-600" : "text-gray-400"} />
+                    <FaHeart className={isWishlisted ? "text-pink-600" : "text-gray-400"} />
                   </button>
                 </div>
                 
@@ -418,7 +918,7 @@ const Product = () => {
                         <div 
                           key={index} 
                           className={`flex-shrink-0 w-20 h-20 rounded-lg overflow-hidden cursor-pointer border-2 transition-all duration-300 ${
-                            selectedImage === index ? 'border-rose-400 shadow-md scale-105' : 'border-gray-200 hover:border-gray-300'
+                            selectedImage === index ? 'border-pink-400 shadow-md scale-105' : 'border-gray-200 hover:border-gray-300'
                           }`}
                           onClick={() => handleImageSelect(index)}
                           onMouseEnter={() => setIsHovering(true)}
@@ -430,7 +930,7 @@ const Product = () => {
                             className="w-full h-full object-cover hover:scale-110 transition-transform duration-300"
                           />
                           {selectedImage === index && (
-                            <div className="absolute inset-0 bg-rose-400 bg-opacity-20 border-2 border-rose-400 rounded-lg"></div>
+                            <div className="absolute inset-0 bg-pink-400 bg-opacity-20 border-2 border-pink-400 rounded-lg"></div>
                           )}
                         </div>
                       ))}
@@ -449,7 +949,7 @@ const Product = () => {
                         onMouseLeave={() => setIsHovering(false)}
                         className={`w-3 h-3 rounded-full transition-all duration-300 ${
                           selectedImage === index 
-                            ? 'bg-rose-600 w-8' 
+                            ? 'bg-pink-600 w-8' 
                             : 'bg-gray-300 hover:bg-gray-400'
                         }`}
                         aria-label={`Go to image ${index + 1}`}
@@ -470,7 +970,7 @@ const Product = () => {
                         {product.concern.map((concern, index) => (
                           <span 
                             key={index} 
-                            className="bg-rose-100 text-rose-700 px-3 py-1 rounded-full text-sm cursor-pointer hover:bg-rose-200 transition-colors"
+                            className="bg-pink-100 text-pink-700 px-3 py-1 rounded-full text-sm cursor-pointer hover:bg-pink-200 transition-colors"
                             onClick={() => handleFeatureClick('skin_concern', concern)}
                           >
                             {concern}
@@ -534,14 +1034,19 @@ const Product = () => {
                 </span>
               </div>
 
-              <p className="text-gray-600 mb-8 leading-relaxed">
-                {product.desc}
-              </p>
+              {/* Product Description with formatted content */}
+              <div className="mb-8">
+                <h3 className="text-lg font-semibold text-gray-800 mb-3">Product Description</h3>
+                <div 
+                  className="text-gray-600 leading-relaxed prose prose-pink max-w-none"
+                  dangerouslySetInnerHTML={{ __html: formatDescription(product.desc) }}
+                />
+              </div>
 
               {/* Pricing */}
               <div className="mb-8">
                 <div className="flex items-center mb-2">
-                  <span className="text-3xl font-bold text-rose-700 mr-3">
+                  <span className="text-3xl font-bold text-pink-700 mr-3">
                     Ksh
                     {handlePrice(
                       product.originalPrice,
@@ -559,7 +1064,7 @@ const Product = () => {
                 </div>
                 
                 {product.discountedPrice && (
-                  <span className="inline-block bg-rose-100 text-rose-700 px-3 py-1 rounded-full text-sm font-medium">
+                  <span className="inline-block bg-pink-100 text-pink-700 px-3 py-1 rounded-full text-sm font-medium">
                     Save Ksh{(product.originalPrice - product.discountedPrice).toFixed(2)}
                   </span>
                 )}
@@ -567,10 +1072,10 @@ const Product = () => {
 
               {/* Wholesale Notice */}
               {product.wholesalePrice && (
-                <div className="bg-rose-50 border border-rose-100 rounded-xl p-4 mb-8">
+                <div className="bg-pink-50 border border-pink-100 rounded-xl p-4 mb-8">
                   <div className="flex items-center">
-                    <FaCheck className="text-rose-600 mr-2" />
-                    <span className="font-medium text-rose-700">
+                    <FaCheck className="text-pink-600 mr-2" />
+                    <span className="font-medium text-pink-700">
                       Wholesale Available: Ksh{product.wholesalePrice} for {product.wholesaleMinimumQuantity}+ items
                     </span>
                   </div>
@@ -583,7 +1088,7 @@ const Product = () => {
                 <div className="flex items-center">
                   <button 
                     onClick={() => handleQuantity("dec")}
-                    className="w-12 h-12 flex items-center justify-center bg-rose-100 text-rose-600 rounded-l-full hover:bg-rose-200 transition-colors duration-300"
+                    className="w-12 h-12 flex items-center justify-center bg-pink-100 text-pink-600 rounded-l-full hover:bg-pink-200 transition-colors duration-300"
                   >
                     <FaMinus />
                   </button>
@@ -592,7 +1097,7 @@ const Product = () => {
                   </span>
                   <button 
                     onClick={() => handleQuantity("inc")}
-                    className="w-12 h-12 flex items-center justify-center bg-rose-100 text-rose-600 rounded-r-full hover:bg-rose-200 transition-colors duration-300"
+                    className="w-12 h-12 flex items-center justify-center bg-pink-100 text-pink-600 rounded-r-full hover:bg-pink-200 transition-colors duration-300"
                   >
                     <FaPlus />
                   </button>
@@ -602,7 +1107,7 @@ const Product = () => {
               {/* Add to Cart Button */}
               <button 
                 onClick={handleAddToCart}
-                className="w-full bg-rose-600 hover:bg-rose-700 text-white py-4 rounded-full font-semibold transition-all duration-300 transform hover:scale-[1.02] shadow-lg mb-4"
+                className="w-full bg-pink-600 hover:bg-pink-700 text-white py-4 rounded-full font-semibold transition-all duration-300 transform hover:scale-[1.02] shadow-lg mb-4"
               >
                 Add to Cart
               </button>
@@ -616,14 +1121,22 @@ const Product = () => {
                   <FaShare />
                   Share
                 </button>
+                <button 
+                  onClick={downloadManual}
+                  disabled={downloadingManual || !product.desc}
+                  className="flex-1 flex items-center justify-center gap-2 bg-pink-600 hover:bg-pink-700 text-white py-3 rounded-full transition-colors duration-300 disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  <FaDownload />
+                  {downloadingManual ? 'Downloading...' : 'Manual'}
+                </button>
               </div>
 
               {/* Product Details */}
               <div className="mt-10 pt-8 border-t border-gray-100">
                 <h3 className="text-xl font-semibold text-gray-800 mb-4">Product Details</h3>
                 
-                <div className="bg-rose-50 rounded-xl p-5 mb-6">
-                  <h4 className="font-medium text-rose-800 mb-3 flex items-center">
+                <div className="bg-pink-50 rounded-xl p-5 mb-6">
+                  <h4 className="font-medium text-pink-800 mb-3 flex items-center">
                     <FaCheck className="mr-2" />
                     What's Included
                   </h4>
@@ -644,11 +1157,11 @@ const Product = () => {
                   ].map((feature, index) => (
                     <div 
                       key={index}
-                      className="flex items-center cursor-pointer hover:bg-rose-50 p-2 rounded-lg transition-colors"
+                      className="flex items-center cursor-pointer hover:bg-pink-50 p-2 rounded-lg transition-colors"
                       onClick={() => handleFeatureClick('product_feature', feature.label)}
                     >
-                      <div className="w-8 h-8 bg-rose-100 rounded-full flex items-center justify-center mr-3">
-                        <span className="text-rose-600">{feature.icon}</span>
+                      <div className="w-8 h-8 bg-pink-100 rounded-full flex items-center justify-center mr-3">
+                        <span className="text-pink-600">{feature.icon}</span>
                       </div>
                       <span className="text-gray-700">{feature.label}</span>
                     </div>
@@ -679,7 +1192,7 @@ const Product = () => {
                         <div className="mt-3 flex gap-4">
                           <button 
                             onClick={() => handleReviewInteraction('helpful', index, rating)}
-                            className="text-sm text-gray-500 hover:text-rose-600 transition-colors"
+                            className="text-sm text-gray-500 hover:text-pink-600 transition-colors"
                           >
                             Helpful ({Math.floor(Math.random() * 10)})
                           </button>

@@ -9,10 +9,9 @@ const Home = () => {
     <div>
       <Banner />
       <Packages />
-        <Products />
-        <Timetable />
+      <Products />
+      <Timetable />
       <Category />
- 
     </div>
   );
 };

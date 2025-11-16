@@ -160,7 +160,6 @@ const Packages = () => {
     });
 
     toast.success("Package added to cart! Redirecting to checkout...");
-    
     // Redirect to cart page
     setTimeout(() => {
       window.location.href = '/cart';

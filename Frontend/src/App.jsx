@@ -18,6 +18,10 @@ import Packages from "./pages/Package";
 import BundleDetail from "./pages/PackageDetailedPage";
 import SkinClinic from "./pages/Clinic";
 import About from "./pages/About";
+import FAQ from "./pages/FAQ";
+import Shipping from "./pages/Shipping";
+import Returns from "./pages/Returns";
+import ContactUs from "./pages/Contact";
 
 function App() {
   const user = useSelector((state) => state.user);
@@ -60,6 +64,14 @@ function App() {
           path: "/packages",
           element: <Packages />,
         },
+         {
+          path: "/faqs",
+          element: <FAQ />,
+        },
+         {
+          path: "/shipping",
+          element: <Shipping />,
+        },
         {
           path: "/skincare-timetable",
           element: <Timetable />,
@@ -79,6 +91,14 @@ function App() {
         {
           path: "/about",
           element: <About/>,
+        },
+         {
+          path: "/returns",
+          element: <Returns />,
+        },
+         {
+          path: "/contact",
+          element: <ContactUs/>,
         },
         {
           path: "/package/:packageId",

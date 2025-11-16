@@ -109,8 +109,8 @@ const Footer = () => {
                 { name: 'FAQs', path: '/faqs' },
                 { name: 'Shipping Info', path: '/shipping' },
                 { name: 'Returns', path: '/returns' },
-                { name: 'Track Order', path: '/track-order' },
-                { name: 'Size Guide', path: '/size-guide' }
+                // { name: 'Track Order', path: '/track-order' },
+                // { name: 'Size Guide', path: '/size-guide' }
               ].map((item) => (
                 <li key={item.name}>
                   <a 

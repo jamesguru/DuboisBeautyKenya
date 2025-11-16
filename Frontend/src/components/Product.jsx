@@ -1,6 +1,17 @@
 import { showAverageRating } from "./Ratings";
 
 const Product = ({ product }) => {
+  // Calculate discount percentage
+  const calculateDiscountPercentage = () => {
+    if (product.originalPrice && product.discountedPrice) {
+      const discount = ((product.originalPrice - product.discountedPrice) / product.originalPrice) * 100;
+      return Math.round(discount);
+    }
+    return 0;
+  };
+
+  const discountPercentage = calculateDiscountPercentage();
+
   return (
     <div className="group relative flex flex-col items-center justify-between bg-white rounded-xl overflow-hidden shadow-md hover:shadow-xl transition-all duration-300 m-4 cursor-pointer border border-gray-100">
       {/* Product Image with Hover Effect */}
@@ -39,9 +50,23 @@ const Product = ({ product }) => {
         </button>
 
         {/* Discount Badge */}
-        {product.discount && (
-          <div className="absolute top-3 left-3 bg-rose-600 text-white text-xs font-bold px-2 py-1 rounded-full">
-            -{product.discount}%
+        {discountPercentage > 0 && (
+          <div className="absolute top-3 left-3 bg-gradient-to-r from-rose-600 to-pink-600 text-white text-xs font-bold px-3 py-1.5 rounded-full shadow-lg flex items-center gap-1">
+            <span className="font-bold">-{discountPercentage}%</span>
+          </div>
+        )}
+
+        {/* Out of Stock Badge */}
+        {!product.inStock && (
+          <div className="absolute top-3 left-3 bg-gray-600 text-white text-xs font-bold px-3 py-1.5 rounded-full shadow-lg">
+            Out of Stock
+          </div>
+        )}
+
+        {/* New Arrival Badge */}
+        {product.isNew && (
+          <div className="absolute top-3 left-3 bg-green-500 text-white text-xs font-bold px-3 py-1.5 rounded-full shadow-lg">
+            New
           </div>
         )}
       </div>
@@ -69,9 +94,9 @@ const Product = ({ product }) => {
         <div className="flex items-center justify-between mt-auto">
           <div className="flex items-center">
             <span className="text-rose-700 font-bold text-xl">
-              Ksh{product.originalPrice}
+              Ksh{product.discountedPrice || product.originalPrice}
             </span>
-            {product.originalPrice && product.originalPrice > product.price && (
+            {product.discountedPrice && product.originalPrice && (
               <span className="text-gray-400 line-through text-sm ml-2">
                 Ksh{product.originalPrice}
               </span>
@@ -79,7 +104,14 @@ const Product = ({ product }) => {
           </div>
 
           {/* Add to Cart Button */}
-          <button className="bg-rose-100 text-rose-700 p-2 rounded-full hover:bg-rose-600 hover:text-white transition-colors duration-300">
+          <button 
+            className={`p-2 rounded-full transition-colors duration-300 ${
+              !product.inStock 
+                ? 'bg-gray-200 text-gray-400 cursor-not-allowed' 
+                : 'bg-rose-100 text-rose-700 hover:bg-rose-600 hover:text-white'
+            }`}
+            disabled={!product.inStock}
+          >
             <svg
               xmlns="http://www.w3.org/2000/svg"
               className="h-5 w-5"
@@ -96,6 +128,15 @@ const Product = ({ product }) => {
             </svg>
           </button>
         </div>
+
+        {/* Savings Info */}
+        {discountPercentage > 0 && (
+          <div className="mt-2">
+            <span className="text-green-600 text-sm font-medium">
+              Save Ksh{(product.originalPrice - product.discountedPrice).toFixed(2)}
+            </span>
+          </div>
+        )}
       </div>
 
       {/* Favorite Button */}
