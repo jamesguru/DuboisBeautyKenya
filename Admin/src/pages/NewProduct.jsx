@@ -773,7 +773,7 @@ const NewProduct = () => {
 
                   <div>
                     <label className="block text-sm font-medium text-gray-600 mb-2">
-                      Video URL (Optional)
+                      Video URL - Youtube (Optional)
                     </label>
                     <input
                       type="text"
