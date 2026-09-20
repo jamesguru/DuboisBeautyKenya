@@ -1,6 +1,6 @@
 import { useDispatch, useSelector } from "react-redux";
 import { logOut } from '../redux/userRedux';
-import { FaUser, FaEnvelope, FaPhone, FaMapMarkerAlt, FaLock, FaSignOutAlt, FaSave } from 'react-icons/fa';
+import { FaUser, FaEnvelope, FaPhone, FaMapMarkerAlt, FaLock, FaSignOutAlt, FaSave, FaShoppingBag, FaHeart, FaCog } from 'react-icons/fa';
 
 const Myaccount = () => {
   const user = useSelector((state) => state.user);
@@ -11,199 +11,136 @@ const Myaccount = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-rose-50 to-white pt-24 pb-8 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-4xl mx-auto">
-        {/* Header */}
-        <div className="text-center mb-10">
-          <h1 className="text-3xl font-serif font-bold text-gray-800 mb-2">My Account</h1>
-          <p className="text-gray-600">Manage your personal information and account settings</p>
+    <div className="min-h-screen bg-white pt-32 pb-20 px-4 sm:px-6 lg:px-8 relative">
+      {/* Marble Texture Background */}
+      <div className="absolute inset-0 opacity-[0.03] pointer-events-none bg-[url('https://www.transparenttextures.com/patterns/white-diamond.png')]" />
+
+      <div className="max-w-5xl mx-auto relative z-10">
+        {/* Editorial Header */}
+        <div className="text-center mb-16">
+          <h4 className="text-[#D4AF37] font-bold tracking-[0.4em] text-[10px] uppercase mb-4">Client Portal</h4>
+          <h1 className="text-4xl md:text-5xl font-serif font-bold text-[#023020] mb-4">My Private <span className="italic text-[#D4AF37]">Suite</span></h1>
+          <div className="w-20 h-[1px] bg-[#D4AF37] mx-auto opacity-40"></div>
         </div>
 
-        <div className="bg-white rounded-2xl shadow-lg overflow-hidden">
-          {/* Account Information Section */}
-          <div className="p-8 border-b border-rose-100">
-            <div className="flex items-center mb-6">
-              <div className="w-16 h-16 bg-rose-100 rounded-full flex items-center justify-center mr-4">
-                <FaUser className="text-rose-600 text-xl" />
+        <div className="bg-white border border-[#023020]/10 shadow-2xl overflow-hidden rounded-sm">
+          {/* Account Profile Summary */}
+          <div className="p-10 bg-[#023020] text-white flex flex-col md:flex-row items-center gap-8">
+            <div className="w-24 h-24 border-2 border-[#D4AF37] p-1 rounded-full relative">
+              <div className="w-full h-full bg-[#f9f5f0] rounded-full flex items-center justify-center">
+                <FaUser className="text-[#023020] text-3xl" />
               </div>
-              <div>
-                <h2 className="text-2xl font-serif font-bold text-gray-800">{user.currentUser?.name}</h2>
-                <p className="text-gray-600">{user.currentUser?.email}</p>
+              <div className="absolute bottom-0 right-0 w-6 h-6 bg-[#D4AF37] rounded-full border-2 border-[#023020] flex items-center justify-center">
+                 <div className="w-2 h-2 bg-[#023020] rounded-full animate-pulse"></div>
               </div>
+            </div>
+            <div className="text-center md:text-left">
+              <h2 className="text-3xl font-serif font-bold text-[#D4AF37] mb-1">{user.currentUser?.name}</h2>
+              <p className="text-white/60 tracking-widest text-[11px] font-light uppercase">Premium Member / {user.currentUser?.email}</p>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 p-8">
-            {/* Account Settings Section */}
-            <div>
-              <h3 className="text-xl font-semibold text-gray-800 mb-6 flex items-center">
-                <FaUser className="text-rose-600 mr-2" />
-                Personal Information
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-0 border-t border-[#023020]/10">
+            {/* Personal Details */}
+            <div className="p-10 lg:border-r border-[#023020]/10">
+              <h3 className="text-xs font-bold text-[#023020] tracking-[0.3em] uppercase mb-10 flex items-center">
+                <span className="w-8 h-[1px] bg-[#D4AF37] mr-3"></span>
+                Profile Details
               </h3>
-              <form className="space-y-5">
-                <div>
-                  <label className="block text-gray-700 text-sm font-medium mb-2">Full Name</label>
-                  <div className="relative">
-                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                      <FaUser className="text-gray-400" />
+              <form className="space-y-8">
+                {[
+                  { label: "Full Name", icon: <FaUser />, value: user.currentUser?.name },
+                  { label: "Email Address", icon: <FaEnvelope />, value: user.currentUser?.email },
+                  { label: "Phone Number", icon: <FaPhone />, value: "+254 700 000000" },
+                  { label: "Boutique Address", icon: <FaMapMarkerAlt />, value: "Nairobi, Kenya" }
+                ].map((field, idx) => (
+                  <div key={idx} className="group">
+                    <label className="block text-[10px] font-black text-[#023020]/40 tracking-widest uppercase mb-2 group-focus-within:text-[#D4AF37] transition-colors">
+                      {field.label}
+                    </label>
+                    <div className="relative">
+                      <div className="absolute inset-y-0 left-0 flex items-center text-[#D4AF37] text-xs">
+                        {field.icon}
+                      </div>
+                      <input 
+                        type="text" 
+                        defaultValue={field.value} 
+                        className="w-full pl-8 py-3 border-b border-[#023020]/10 focus:outline-none focus:border-[#D4AF37] text-sm font-medium text-[#023020] bg-transparent transition-all"
+                      />
                     </div>
-                    <input 
-                      type="text" 
-                      value={user.currentUser?.name} 
-                      className="w-full pl-10 p-3 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-rose-300 focus:border-transparent transition-colors duration-300"
-                    />
                   </div>
-                </div>
-                
-                <div>
-                  <label className="block text-gray-700 text-sm font-medium mb-2">Email Address</label>
-                  <div className="relative">
-                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                      <FaEnvelope className="text-gray-400" />
-                    </div>
-                    <input 
-                      type="email" 
-                      value={user.currentUser?.email} 
-                      className="w-full pl-10 p-3 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-rose-300 focus:border-transparent transition-colors duration-300"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-gray-700 text-sm font-medium mb-2">Phone Number</label>
-                  <div className="relative">
-                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                      <FaPhone className="text-gray-400" />
-                    </div>
-                    <input 
-                      type="text" 
-                      value="+1 (555) 123-4567" 
-                      className="w-full pl-10 p-3 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-rose-300 focus:border-transparent transition-colors duration-300"
-                    />
-                  </div>
-                </div>
-                
-                <div>
-                  <label className="block text-gray-700 text-sm font-medium mb-2">Address</label>
-                  <div className="relative">
-                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                      <FaMapMarkerAlt className="text-gray-400" />
-                    </div>
-                    <input 
-                      type="text" 
-                      value="DownTown 123, Sydney" 
-                      className="w-full pl-10 p-3 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-rose-300 focus:border-transparent transition-colors duration-300"
-                    />
-                  </div>
-                </div>
+                ))}
 
                 <button 
                   type="submit" 
-                  className="w-full bg-rose-600 hover:bg-rose-700 text-white py-3 rounded-lg font-medium transition-all duration-300 transform hover:scale-[1.02] flex items-center justify-center"
+                  className="w-full bg-[#023020] text-[#D4AF37] py-4 font-bold text-[11px] tracking-[0.3em] uppercase hover:bg-[#05402a] transition-all shadow-xl flex items-center justify-center mt-4"
                 >
-                  <FaSave className="mr-2" />
-                  Save Changes
+                  <FaSave className="mr-3" />
+                  Apply Changes
                 </button>
               </form>
             </div>
 
-            {/* Password Management Section */}
-            <div>
-              <h3 className="text-xl font-semibold text-gray-800 mb-6 flex items-center">
-                <FaLock className="text-rose-600 mr-2" />
-                Password & Security
+            {/* Security Details */}
+            <div className="p-10 bg-[#fcfaf7]">
+              <h3 className="text-xs font-bold text-[#023020] tracking-[0.3em] uppercase mb-10 flex items-center">
+                <span className="w-8 h-[1px] bg-[#D4AF37] mr-3"></span>
+                Security Suite
               </h3>
-              <form className="space-y-5">
-                <div>
-                  <label className="block text-gray-700 text-sm font-medium mb-2">Current Password</label>
-                  <div className="relative">
-                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                      <FaLock className="text-gray-400" />
+              <form className="space-y-8">
+                {["Current Password", "New Password", "Confirm Password"].map((label, idx) => (
+                  <div key={idx} className="group">
+                    <label className="block text-[10px] font-black text-[#023020]/40 tracking-widest uppercase mb-2 group-focus-within:text-[#D4AF37]">
+                      {label}
+                    </label>
+                    <div className="relative">
+                      <div className="absolute inset-y-0 left-0 flex items-center text-[#D4AF37] text-xs">
+                        <FaLock />
+                      </div>
+                      <input 
+                        type="password" 
+                        placeholder="••••••••"
+                        className="w-full pl-8 py-3 border-b border-[#023020]/10 focus:outline-none focus:border-[#D4AF37] text-sm bg-transparent transition-all placeholder:text-gray-300"
+                      />
                     </div>
-                    <input 
-                      type="password" 
-                      className="w-full pl-10 p-3 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-rose-300 focus:border-transparent transition-colors duration-300"
-                    />
                   </div>
-                </div>
-                
-                <div>
-                  <label className="block text-gray-700 text-sm font-medium mb-2">New Password</label>
-                  <div className="relative">
-                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                      <FaLock className="text-gray-400" />
-                    </div>
-                    <input 
-                      type="password" 
-                      className="w-full pl-10 p-3 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-rose-300 focus:border-transparent transition-colors duration-300"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-gray-700 text-sm font-medium mb-2">Confirm New Password</label>
-                  <div className="relative">
-                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                      <FaLock className="text-gray-400" />
-                    </div>
-                    <input 
-                      type="password" 
-                      className="w-full pl-10 p-3 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-rose-300 focus:border-transparent transition-colors duration-300"
-                    />
-                  </div>
-                </div>
+                ))}
                 
                 <button 
                   type="submit" 
-                  className="w-full bg-rose-100 hover:bg-rose-200 text-rose-700 py-3 rounded-lg font-medium transition-colors duration-300 flex items-center justify-center"
+                  className="w-full border border-[#023020]/20 text-[#023020] py-4 font-bold text-[11px] tracking-[0.3em] uppercase hover:bg-[#023020] hover:text-[#D4AF37] transition-all flex items-center justify-center"
                 >
-                  Update Password
+                  Update Security
                 </button>
                 
                 <button 
                   type="button" 
                   onClick={handleLogout}
-                  className="w-full bg-gray-100 hover:bg-gray-200 text-gray-700 py-3 rounded-lg font-medium transition-colors duration-300 flex items-center justify-center mt-4"
+                  className="w-full bg-white border border-red-100 text-red-800 py-4 font-bold text-[11px] tracking-[0.3em] uppercase hover:bg-red-50 transition-all flex items-center justify-center mt-6"
                 >
-                  <FaSignOutAlt className="mr-2" />
-                  Logout
+                  <FaSignOutAlt className="mr-3" />
+                  Terminate Session
                 </button>
               </form>
             </div>
           </div>
         </div>
 
-        {/* Additional Account Features */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-8">
-          <div className="bg-white rounded-2xl shadow-lg p-6 text-center">
-            <div className="w-12 h-12 bg-rose-100 rounded-full flex items-center justify-center mx-auto mb-4">
-              <svg className="w-6 h-6 text-rose-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"></path>
-              </svg>
+        {/* Client Access Cards */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mt-12">
+          {[
+            { title: "Order Archives", desc: "View ritual history", icon: <FaShoppingBag /> },
+            { title: "My Wishlist", desc: "Saved beauty items", icon: <FaHeart /> },
+            { title: "Preferences", desc: "Custom experience", icon: <FaCog /> }
+          ].map((card, idx) => (
+            <div key={idx} className="bg-white border border-[#023020]/5 p-8 text-center hover:border-[#D4AF37]/40 transition-all group cursor-pointer shadow-sm hover:shadow-xl">
+              <div className="w-14 h-14 bg-[#f9f5f0] text-[#D4AF37] flex items-center justify-center mx-auto mb-6 transition-transform duration-500 group-hover:rotate-[360deg]">
+                {card.icon}
+              </div>
+              <h3 className="font-serif font-bold text-[#023020] mb-2">{card.title}</h3>
+              <p className="text-[#023020]/40 text-[10px] font-bold tracking-widest uppercase">{card.desc}</p>
             </div>
-            <h3 className="font-semibold text-gray-800 mb-2">Order History</h3>
-            <p className="text-gray-600 text-sm">View your past orders and purchases</p>
-          </div>
-          
-          <div className="bg-white rounded-2xl shadow-lg p-6 text-center">
-            <div className="w-12 h-12 bg-rose-100 rounded-full flex items-center justify-center mx-auto mb-4">
-              <svg className="w-6 h-6 text-rose-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
-              </svg>
-            </div>
-            <h3 className="font-semibold text-gray-800 mb-2">Wishlist</h3>
-            <p className="text-gray-600 text-sm">See your saved favorite products</p>
-          </div>
-          
-          <div className="bg-white rounded-2xl shadow-lg p-6 text-center">
-            <div className="w-12 h-12 bg-rose-100 rounded-full flex items-center justify-center mx-auto mb-4">
-              <svg className="w-6 h-6 text-rose-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M18.364 5.636l-3.536 3.536m0 5.656l3.536 3.536M9.172 9.172L5.636 5.636m3.536 9.192L5.636 18.364M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-              </svg>
-            </div>
-            <h3 className="font-semibold text-gray-800 mb-2">Preferences</h3>
-            <p className="text-gray-600 text-sm">Customize your shopping experience</p>
-          </div>
+          ))}
         </div>
       </div>
     </div>

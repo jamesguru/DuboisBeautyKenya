@@ -1,47 +1,80 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { 
-  FaUpload, FaCamera, FaUser, FaCheckCircle, FaArrowRight, 
-  FaImages, FaPhone, FaClock, FaEnvelope 
+  FaUpload, FaCamera, FaCheckCircle, FaArrowRight, 
+  FaImages, FaShieldAlt, FaClipboardCheck,
+  FaSpinner, FaExclamationTriangle, FaDownload,
+  FaFilePdf, FaRegClock, FaRegLightbulb, FaRegClipboard,
+  FaUser, FaEnvelope, FaPhone, FaRegUser, FaRegCalendar
 } from 'react-icons/fa';
 import axios from "axios";
-import { userRequest } from '../requestMethods';
+import jsPDF from 'jspdf';
 
 const SkinClinic = () => {
-  const [selectedImages, setSelectedImages] = useState([]);
-  const [analysisData, setAnalysisData] = useState(null);
+  const [selectedImage, setSelectedImage] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
-  const [currentStep, setCurrentStep] = useState(1);
-  const [uploading, setUploading] = useState("Ready to upload");
+  const [scanResult, setScanResult] = useState(null);
+  const [aiAnalysisStatus, setAiAnalysisStatus] = useState("");
+  const [aiAnalysisComplete, setAiAnalysisComplete] = useState(false);
+  const [previewUrl, setPreviewUrl] = useState(null);
+  const [showResults, setShowResults] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitSuccess, setSubmitSuccess] = useState(false);
+  const [submitError, setSubmitError] = useState(null);
+  
+  const resultsRef = useRef(null);
+  const fileInputRef = useRef(null);
+
   const [formData, setFormData] = useState({
+    skin_illness_location: 'face',
+    symptoms_duration: '',
+    symptoms_details: '',
+    symptoms_change_over_time: ''
+  });
+
+  const [patientInfo, setPatientInfo] = useState({
     name: '',
     email: '',
     phone: '',
     age: '',
-    skinType: '',
-    concerns: [],
-    currentRoutine: '',
-    allergies: '',
-    goals: '',
-    environment: '',
-    stressLevel: '',
-    diet: ''
+    gender: ''
   });
 
-  const fileInputRef = useRef(null);
+  // ScanSkinAI API Key and URL
+  const API_KEY = 'QI_OslrZrTTZ7FdOPhFtp54ahxdjFYO-tI71cc5IbkQ';
+  const API_URL = 'https://scanskinai.aihealthpred.com/api/detect/';
 
-  // Options data
-  const skinTypes = ['Dry', 'Oily', 'Combination', 'Normal', 'Sensitive', 'Hyperpigmentation-prone'];
-  const skinConcerns = [
-    'Hyperpigmentation', 'Dark Spots', 'Acne & Breakouts', 'Aging & Wrinkles', 
-    'Uneven Skin Tone', 'Ashy/Dry Patches', 'Keloid Formation', 'Razor Bumps', 
-    'Melasma', 'Skin Brightening', 'Large Pores', 'Dark Circles'
+  const bodyLocations = [
+    'face', 'neck', 'chest', 'back', 'shoulder', 'arm', 
+    'hand', 'leg', 'thigh', 'foot', 'scalp', 'other'
   ];
-  const environments = ['Urban/Polluted', 'Rural', 'Coastal/Humid', 'Dry/Desert', 'Seasonal Changes'];
-  const stressLevels = ['Low', 'Moderate', 'High', 'Very High'];
-  const diets = ['Balanced', 'Vegetarian', 'Vegan', 'Traditional African', 'High Sugar', 'High Dairy', 'Low Fat', 'Mediterranean'];
 
-  // Image compression function
-  const compressImageToWebP = (file, maxWidth = 800, quality = 0.8) => {
+  const durationOptions = [
+    'Less than 1 week',
+    '1-2 weeks',
+    '2-4 weeks',
+    '1-3 months',
+    '3-6 months',
+    '6-12 months',
+    'More than 1 year',
+    'Unknown'
+  ];
+
+  const changeOptions = [
+    'No change',
+    'Increasing in size',
+    'Decreasing in size',
+    'Changing color',
+    'Changing shape',
+    'Bleeding',
+    'Itching',
+    'Painful',
+    'Unknown'
+  ];
+
+  const genderOptions = ['Male', 'Female', 'Other', 'Prefer not to say'];
+
+  // Convert image to JPG format
+  const convertToJPG = (file, maxWidth = 800, quality = 0.85) => {
     return new Promise((resolve, reject) => {
       const canvas = document.createElement('canvas');
       const ctx = canvas.getContext('2d');
@@ -65,7 +98,9 @@ const SkinClinic = () => {
           ctx.imageSmoothingQuality = 'high';
           ctx.drawImage(img, 0, 0, width, height);
           
-          canvas.toBlob(resolve, 'image/webp', quality);
+          canvas.toBlob((blob) => {
+            resolve(blob);
+          }, 'image/jpeg', quality);
         } catch (error) {
           reject(error);
         }
@@ -76,107 +111,171 @@ const SkinClinic = () => {
     });
   };
 
-  const imageChange = async (e) => {
+  const handleImageChange = async (e) => {
     if (e.target.files && e.target.files.length > 0) {
-      const files = Array.from(e.target.files).slice(0, 4 - selectedImages.length);
+      const file = e.target.files[0];
       
-      if (files.length === 0) {
-        alert('You can only upload up to 4 images');
-        return;
-      }
-
-      setUploading("Compressing images to WebP...");
+      const preview = URL.createObjectURL(file);
+      setPreviewUrl(preview);
       
       try {
-        const compressedImages = await Promise.all(
-          files.map(async (file) => {
-            const compressedBlob = await compressImageToWebP(file);
-            return {
-              originalFile: file,
-              compressedBlob: compressedBlob,
-              preview: URL.createObjectURL(compressedBlob),
-              name: file.name.replace(/\.[^/.]+$/, ".webp")
-            };
-          })
-        );
-
-        setSelectedImages(prev => [...prev, ...compressedImages]);
-        setUploading(`Added ${files.length} WebP image(s). Ready to upload.`);
-        
-        if (fileInputRef.current) {
-          fileInputRef.current.value = '';
-        }
+        const jpgBlob = await convertToJPG(file);
+        setSelectedImage({
+          originalFile: file,
+          jpgBlob: jpgBlob,
+          preview: preview,
+          name: file.name
+        });
+        setAiAnalysisComplete(false);
+        setScanResult(null);
+        setShowResults(false);
+        setSubmitSuccess(false);
+        setSubmitError(null);
+        setAiAnalysisStatus("Image ready for analysis");
       } catch (error) {
-        console.error('Error compressing images:', error);
-        setUploading("Error compressing images");
+        console.error('Error converting image:', error);
+        alert('Failed to process image. Please try again.');
+      }
+      
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
       }
     }
   };
 
-  const removeImage = (index) => {
-    setSelectedImages(prev => {
-      const newImages = [...prev];
-      URL.revokeObjectURL(newImages[index].preview);
-      newImages.splice(index, 1);
-      return newImages;
+  const removeImage = () => {
+    if (previewUrl) {
+      URL.revokeObjectURL(previewUrl);
+    }
+    setSelectedImage(null);
+    setPreviewUrl(null);
+    setScanResult(null);
+    setAiAnalysisComplete(false);
+    setShowResults(false);
+    setSubmitSuccess(false);
+    setSubmitError(null);
+    setAiAnalysisStatus("");
+  };
+
+  const scanImageWithAI = async () => {
+    if (!selectedImage) {
+      alert('Please upload a clinical image first');
+      return;
+    }
+
+    setIsLoading(true);
+    setAiAnalysisStatus("Preparing image for AI analysis...");
+    setShowResults(false);
+    setSubmitSuccess(false);
+    setSubmitError(null);
+    
+    try {
+      const formData = new FormData();
+      
+      const file = new File(
+        [selectedImage.jpgBlob], 
+        `scan_${Date.now()}.jpg`, 
+        { type: 'image/jpeg' }
+      );
+      
+      formData.append('input_image', file);
+      formData.append('skin_illness_location', formData.skin_illness_location);
+      
+      if (formData.symptoms_duration) {
+        formData.append('symptoms_duration', formData.symptoms_duration);
+      }
+      if (formData.symptoms_details) {
+        formData.append('symptoms_details', formData.symptoms_details);
+      }
+      if (formData.symptoms_change_over_time) {
+        formData.append('symptoms_change_over_time', formData.symptoms_change_over_time);
+      }
+
+      setAiAnalysisStatus(`Analyzing image with ScanSkinAI...`);
+
+      const response = await axios.post(
+        API_URL,
+        formData,
+        {
+          headers: {
+            'X-API-KEY': API_KEY,
+            'Content-Type': 'multipart/form-data',
+          },
+          timeout: 30000,
+        }
+      );
+      
+      console.log('ScanSkinAI Response:', response.data);
+      
+      setScanResult(response.data);
+      setAiAnalysisComplete(true);
+      setAiAnalysisStatus("Analysis complete!");
+      setShowResults(true);
+      
+    } catch (error) {
+      console.error('ScanSkinAI API error:', error);
+      
+      let errorMessage = 'Analysis failed. ';
+      
+      if (error.code === 'ENOTFOUND' || error.message.includes('Could not resolve host')) {
+        errorMessage = 'Cannot reach the ScanSkinAI server. Please check your internet connection.';
+      } else if (error.response) {
+        errorMessage += `Server error (${error.response.status}): ${error.response.data?.message || error.response.data?.detail || 'Unknown error'}`;
+        console.error('Response data:', error.response.data);
+      } else if (error.request) {
+        errorMessage += 'No response from server. Please check your connection.';
+      } else {
+        errorMessage += error.message;
+      }
+      
+      setAiAnalysisStatus(`Error: ${errorMessage}`);
+      alert(errorMessage);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const resetAnalysis = () => {
+    if (previewUrl) {
+      URL.revokeObjectURL(previewUrl);
+    }
+    setSelectedImage(null);
+    setPreviewUrl(null);
+    setScanResult(null);
+    setAiAnalysisComplete(false);
+    setShowResults(false);
+    setSubmitSuccess(false);
+    setSubmitError(null);
+    setIsLoading(false);
+    setFormData({
+      skin_illness_location: 'face',
+      symptoms_duration: '',
+      symptoms_details: '',
+      symptoms_change_over_time: ''
+    });
+    setPatientInfo({
+      name: '',
+      email: '',
+      phone: '',
+      age: '',
+      gender: ''
     });
   };
 
-  // Upload images to Cloudinary
-  const uploadImagesToCloudinary = async () => {
-    const uploadedUrls = [];
-    
-    for (let i = 0; i < selectedImages.length; i++) {
-      const image = selectedImages[i];
-      const data = new FormData();
-      
-      const webpFile = new File([image.compressedBlob], `skin_assessment_${Date.now()}_${i}.webp`, {
-        type: 'image/webp',
-      });
-      
-      data.append("file", webpFile);
-      data.append("upload_preset", "uploads");
-      
-      setUploading(`Uploading WebP image ${i + 1} of ${selectedImages.length}...`);
-      
-      try {
-        const uploadRes = await axios.post(
-          "https://api.cloudinary.com/v1_1/dkjenslgr/image/upload",
-          data,
-          {
-            onUploadProgress: (progressEvent) => {
-              const progress = Math.round((progressEvent.loaded * 100) / progressEvent.total);
-              setUploading(`Uploading image ${i + 1}: ${progress}%`);
-            }
-          }
-        );
-
-        uploadedUrls.push(uploadRes.data.secure_url);
-      } catch (error) {
-        console.error('Cloudinary upload error:', error);
-        throw new Error('Failed to upload images to Cloudinary');
-      }
-    }
-
-    setUploading("Images uploaded successfully!");
-    return uploadedUrls;
+  const handleInputChange = (e) => {
+    const { name, value } = e.target;
+    setFormData(prev => ({
+      ...prev,
+      [name]: value
+    }));
   };
 
-  const handleInputChange = (e) => {
-    const { name, value, type, checked } = e.target;
-    if (type === 'checkbox') {
-      setFormData(prev => ({
-        ...prev,
-        concerns: checked 
-          ? [...prev.concerns, value]
-          : prev.concerns.filter(concern => concern !== value)
-      }));
-    } else {
-      setFormData(prev => ({
-        ...prev,
-        [name]: value
-      }));
-    }
+  const handlePatientInfoChange = (e) => {
+    const { name, value } = e.target;
+    setPatientInfo(prev => ({
+      ...prev,
+      [name]: value
+    }));
   };
 
   const handlePhoneChange = (e) => {
@@ -184,707 +283,798 @@ const SkinClinic = () => {
     if (value.startsWith('0')) {
       value = '254' + value.slice(1);
     }
-    if (!value.startsWith('254')) {
+    if (!value.startsWith('254') && value.length > 0) {
       value = '254' + value;
     }
     if (value.length > 12) {
       value = value.slice(0, 12);
     }
-    setFormData(prev => ({ ...prev, phone: value }));
+    setPatientInfo(prev => ({ ...prev, phone: value }));
   };
 
-  const submitAnalysis = async (e) => {
-    e.preventDefault();
-    if (selectedImages.length === 0) {
-      alert('Please upload at least one image for analysis');
+  // Submit patient information to backend (optional)
+  const submitPatientInfo = async () => {
+    // Validate required fields
+    if (!patientInfo.name || !patientInfo.email || !patientInfo.phone) {
+      alert('Please fill in your name, email, and phone number');
       return;
     }
-    if (!formData.phone.startsWith('254') || formData.phone.length !== 12) {
-      alert('Please enter a valid Kenyan phone number starting with 254');
+
+    if (!patientInfo.phone.startsWith('254') || patientInfo.phone.length !== 12) {
+      alert('Please enter a valid Kenyan phone number (format: 254XXXXXXXXX)');
       return;
     }
-    
-    setIsLoading(true);
-    setUploading("Starting image upload...");
+
+    if (!patientInfo.email.includes('@') || !patientInfo.email.includes('.')) {
+      alert('Please enter a valid email address');
+      return;
+    }
+
+    setIsSubmitting(true);
+    setSubmitError(null);
 
     try {
-      const uploadedUrls = await uploadImagesToCloudinary();
-      setUploading("Submitting assessment...");
-
-      const assessmentData = {
-        ...formData,
-        images: uploadedUrls,
-        age: formData.age ? parseInt(formData.age) : undefined
+      // Prepare data for backend
+      const submissionData = {
+        patient: patientInfo,
+        analysis: {
+          result: scanResult,
+          image: previewUrl,
+          location: formData.skin_illness_location,
+          symptoms: {
+            duration: formData.symptoms_duration,
+            details: formData.symptoms_details,
+            change: formData.symptoms_change_over_time
+          }
+        },
+        timestamp: new Date().toISOString()
       };
 
-      const response = await userRequest.post("/clinic", assessmentData);
-
-      if (response.data.success) {
-        setAnalysisData({
-          ...response.data.data,
-          expertDetails: {
-            name: 'Dr. Amina Johnson',
-            specialty: 'Dermatology & African Skin Specialist',
-            experience: '12 years',
-            verified: true
-          },
-          processingTime: '7-14 days'
-        });
-        setCurrentStep(4);
-        setUploading("Assessment submitted successfully!");
-      } else {
-        throw new Error(response.data.message || 'Failed to submit assessment');
-      }
+      // Replace this with your actual backend endpoint
+      // const response = await userRequest.post("/clinic/patients", submissionData);
+      
+      // Simulate backend submission (replace with actual API call)
+      await new Promise(resolve => setTimeout(resolve, 1500));
+      console.log('Submitting to backend:', submissionData);
+      
+      setSubmitSuccess(true);
+      setAiAnalysisStatus("Patient information submitted successfully!");
+      
+      // Auto-hide success message after 5 seconds
+      setTimeout(() => {
+        setSubmitSuccess(false);
+      }, 5000);
+      
     } catch (error) {
       console.error('Submission error:', error);
-      setUploading("Upload failed. Please try again.");
-      alert(error.response?.data?.message || 'Failed to submit assessment. Please try again.');
+      setSubmitError(error.response?.data?.message || error.message || 'Submission failed. Please try again.');
+      setAiAnalysisStatus("Submission failed. Please try again.");
     } finally {
-      setIsLoading(false);
+      setIsSubmitting(false);
     }
   };
 
-  const resetAnalysis = () => {
-    setSelectedImages([]);
-    setAnalysisData(null);
-    setCurrentStep(1);
-    setUploading("Ready to upload");
-    setFormData({
-      name: '', email: '', phone: '', age: '', skinType: '', concerns: [],
-      currentRoutine: '', allergies: '', goals: '', environment: '',
-      stressLevel: '', diet: ''
-    });
+  // Download PDF with results and image
+  const downloadPDF = async () => {
+    if (!scanResult || !selectedImage) return;
+    
+    try {
+      setAiAnalysisStatus("Generating PDF...");
+      
+      const pdf = new jsPDF('p', 'mm', 'a4');
+      const pageWidth = pdf.internal.pageSize.getWidth();
+      const pageHeight = pdf.internal.pageSize.getHeight();
+      const margin = 15;
+      let yPos = margin;
+      
+      const checkPageBreak = (needed) => {
+        if (yPos + needed > pageHeight - margin) {
+          pdf.addPage();
+          yPos = margin;
+          return true;
+        }
+        return false;
+      };
+      
+      // Title
+      pdf.setFontSize(20);
+      pdf.setTextColor(2, 48, 32);
+      pdf.setFont('helvetica', 'bold');
+      pdf.text('Dubois Skin Clinic', pageWidth / 2, yPos, { align: 'center' });
+      yPos += 10;
+      
+      pdf.setFontSize(12);
+      pdf.setTextColor(212, 175, 55);
+      pdf.setFont('helvetica', 'normal');
+      pdf.text('AI Dermatological Analysis Report', pageWidth / 2, yPos, { align: 'center' });
+      yPos += 10;
+      
+      pdf.setDrawColor(212, 175, 55);
+      pdf.setLineWidth(0.5);
+      pdf.line(margin, yPos, pageWidth - margin, yPos);
+      yPos += 8;
+      
+      pdf.setFontSize(10);
+      pdf.setTextColor(100, 100, 100);
+      pdf.text(`Report Date: ${new Date().toLocaleString()}`, margin, yPos);
+      yPos += 8;
+      
+      // Image
+      if (previewUrl) {
+        try {
+          const img = new Image();
+          img.crossOrigin = 'anonymous';
+          img.src = previewUrl;
+          
+          await new Promise((resolve) => {
+            img.onload = resolve;
+            img.onerror = resolve;
+          });
+          
+          if (img.complete && img.naturalWidth > 0) {
+            const imgWidth = pageWidth - (margin * 2);
+            const imgHeight = (img.naturalHeight / img.naturalWidth) * imgWidth;
+            const maxImgHeight = 100;
+            
+            let finalImgHeight = imgHeight;
+            if (imgHeight > maxImgHeight) {
+              finalImgHeight = maxImgHeight;
+            }
+            
+            checkPageBreak(finalImgHeight + 8);
+            
+            const canvas = document.createElement('canvas');
+            canvas.width = img.naturalWidth;
+            canvas.height = img.naturalHeight;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0);
+            const imgData = canvas.toDataURL('image/jpeg', 0.8);
+            
+            pdf.addImage(imgData, 'JPEG', margin, yPos, imgWidth, finalImgHeight);
+            yPos += finalImgHeight + 8;
+          }
+        } catch (err) {
+          console.error('Image loading error:', err);
+        }
+      }
+      
+      // Prediction Result
+      checkPageBreak(15);
+      pdf.setFontSize(14);
+      pdf.setTextColor(2, 48, 32);
+      pdf.setFont('helvetica', 'bold');
+      pdf.text('Prediction Result', margin, yPos);
+      yPos += 8;
+      
+      const result = scanResult.result || scanResult.prediction || scanResult.classification || 'No prediction';
+      const confidence = scanResult.confidence || 0;
+      
+      pdf.setFontSize(18);
+      pdf.setTextColor(212, 175, 55);
+      pdf.setFont('helvetica', 'bold');
+      pdf.text(result, margin, yPos);
+      yPos += 8;
+      
+      if (confidence) {
+        pdf.setFontSize(12);
+        pdf.setTextColor(100, 100, 100);
+        pdf.setFont('helvetica', 'normal');
+        yPos += 6;
+      }
+      
+      // Summary
+      if (scanResult.summary) {
+        checkPageBreak(15);
+        pdf.setFontSize(12);
+        pdf.setTextColor(2, 48, 32);
+        pdf.setFont('helvetica', 'bold');
+        pdf.text('Summary', margin, yPos);
+        yPos += 6;
+        
+        pdf.setFontSize(10);
+        pdf.setTextColor(60, 60, 60);
+        pdf.setFont('helvetica', 'normal');
+        
+        const summaryLines = pdf.splitTextToSize(scanResult.summary, pageWidth - (margin * 2));
+        checkPageBreak(summaryLines.length * 5 + 10);
+        pdf.text(summaryLines, margin, yPos);
+        yPos += summaryLines.length * 5 + 6;
+      }
+      
+      // Patient Information (if provided)
+      const hasPatientInfo = patientInfo.name || patientInfo.email || patientInfo.phone;
+      if (hasPatientInfo) {
+        checkPageBreak(15);
+        pdf.setFontSize(12);
+        pdf.setTextColor(2, 48, 32);
+        pdf.setFont('helvetica', 'bold');
+        pdf.text('Patient Information', margin, yPos);
+        yPos += 6;
+        
+        pdf.setFontSize(10);
+        pdf.setTextColor(60, 60, 60);
+        pdf.setFont('helvetica', 'normal');
+        
+        if (patientInfo.name) {
+          pdf.text(`Name: ${patientInfo.name}`, margin, yPos);
+          yPos += 5;
+        }
+        if (patientInfo.email) {
+          pdf.text(`Email: ${patientInfo.email}`, margin, yPos);
+          yPos += 5;
+        }
+        if (patientInfo.phone) {
+          pdf.text(`Phone: ${patientInfo.phone}`, margin, yPos);
+          yPos += 5;
+        }
+        if (patientInfo.age) {
+          pdf.text(`Age: ${patientInfo.age}`, margin, yPos);
+          yPos += 5;
+        }
+        if (patientInfo.gender) {
+          pdf.text(`Gender: ${patientInfo.gender}`, margin, yPos);
+          yPos += 5;
+        }
+        yPos += 2;
+      }
+      
+      // Body Location
+      if (formData.skin_illness_location) {
+        checkPageBreak(10);
+        pdf.setFontSize(10);
+        pdf.setTextColor(100, 100, 100);
+        pdf.setFont('helvetica', 'normal');
+        pdf.text(`Body Location: ${formData.skin_illness_location}`, margin, yPos);
+        yPos += 6;
+      }
+      
+      if (formData.symptoms_duration) {
+        pdf.text(`Symptoms Duration: ${formData.symptoms_duration}`, margin, yPos);
+        yPos += 6;
+      }
+      
+      if (formData.symptoms_change_over_time) {
+        pdf.text(`Symptoms Change: ${formData.symptoms_change_over_time}`, margin, yPos);
+        yPos += 6;
+      }
+      
+      // Footer
+      checkPageBreak(15);
+      pdf.setFontSize(8);
+      pdf.setTextColor(150, 150, 150);
+      pdf.setFont('helvetica', 'italic');
+      const footerText = '';
+      const footerLines = pdf.splitTextToSize(footerText, pageWidth - (margin * 2));
+      pdf.text(footerLines, margin, pageHeight - margin - (footerLines.length * 3));
+      
+      const fileName = `Skin_Analysis_${new Date().toISOString().slice(0, 10)}.pdf`;
+      pdf.save(fileName);
+      
+      setAiAnalysisStatus("PDF downloaded successfully!");
+      
+    } catch (error) {
+      console.error('PDF generation error:', error);
+      alert('Failed to generate PDF. Please try again.');
+      setAiAnalysisStatus("Error generating PDF");
+    }
   };
 
-  // Calculate size savings
-  const calculateSizeSavings = () => {
-    if (selectedImages.length === 0) return null;
+  // Render results
+  const renderResults = () => {
+    if (!scanResult) return null;
     
-    let originalSize = 0;
-    let compressedSize = 0;
+    const result = scanResult.result || scanResult.prediction || scanResult.classification || 'No prediction';
+    const confidence = scanResult.confidence || 0;
+    const summary = scanResult.summary || '';
+    const discordant = scanResult.discordant || false;
     
-    selectedImages.forEach(image => {
-      originalSize += image.originalFile.size;
-      compressedSize += image.compressedBlob.size;
-    });
-    
-    const savings = ((originalSize - compressedSize) / originalSize * 100).toFixed(1);
-    return { originalSize, compressedSize, savings };
+    return (
+      <div ref={resultsRef} className="space-y-6">
+        <div className="text-center">
+          <h3 className="text-sm font-black tracking-widest text-[#D4AF37] uppercase mb-2">Analysis Results</h3>
+          <div className="w-12 h-0.5 bg-[#D4AF37] mx-auto"></div>
+        </div>
+        
+        <div className="bg-gradient-to-r from-[#023020] to-[#05402a] text-white p-6 rounded-sm shadow-lg">
+          <div className="flex items-start justify-between">
+            <div>
+              <p className="text-[10px] font-bold tracking-widest text-[#D4AF37] uppercase">Prediction</p>
+              <h2 className="text-3xl md:text-4xl font-serif mt-2">{result}</h2>
+            </div>
+            <div className="text-right">
+              <p className="text-[10px] font-bold tracking-widest text-[#D4AF37] uppercase">Confidence</p>
+              <p className="text-3xl md:text-4xl font-bold text-[#D4AF37]">{confidence}%</p>
+            </div>
+          </div>
+          
+          {discordant && (
+            <div className="mt-3 bg-yellow-500/20 border border-yellow-500/50 p-2 rounded-sm">
+              <p className="text-xs text-yellow-200">⚠️ Discordant result - Please consult a healthcare provider</p>
+            </div>
+          )}
+        </div>
+        
+        {summary && (
+          <div className="bg-[#fcfaf7] border border-[#023020]/10 p-6 rounded-sm">
+            <div className="flex items-start gap-3">
+              <FaRegClipboard className="text-[#D4AF37] text-xl mt-0.5 flex-shrink-0" />
+              <div>
+                <h4 className="text-[10px] font-black tracking-widest text-[#023020] uppercase mb-2">Clinical Summary</h4>
+                <p className="text-sm text-gray-700 leading-relaxed whitespace-pre-wrap">
+                  {summary}
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
+        
+        <div className="grid md:grid-cols-2 gap-4">
+          {formData.skin_illness_location && (
+            <div className="bg-white border border-[#023020]/10 p-4 rounded-sm">
+              <p className="text-[8px] font-black tracking-widest text-[#023020]/50 uppercase">Body Location</p>
+              <p className="text-sm font-serif text-[#023020] mt-1 capitalize">
+                {formData.skin_illness_location}
+              </p>
+            </div>
+          )}
+          
+          {formData.symptoms_duration && (
+            <div className="bg-white border border-[#023020]/10 p-4 rounded-sm">
+              <p className="text-[8px] font-black tracking-widest text-[#023020]/50 uppercase">Symptoms Duration</p>
+              <p className="text-sm font-serif text-[#023020] mt-1">
+                {formData.symptoms_duration}
+              </p>
+            </div>
+          )}
+          
+          {formData.symptoms_change_over_time && (
+            <div className="bg-white border border-[#023020]/10 p-4 rounded-sm">
+              <p className="text-[8px] font-black tracking-widest text-[#023020]/50 uppercase">Change Over Time</p>
+              <p className="text-sm font-serif text-[#023020] mt-1">
+                {formData.symptoms_change_over_time}
+              </p>
+            </div>
+          )}
+          
+          {formData.symptoms_details && (
+            <div className="bg-white border border-[#023020]/10 p-4 rounded-sm">
+              <p className="text-[8px] font-black tracking-widest text-[#023020]/50 uppercase">Additional Details</p>
+              <p className="text-sm font-serif text-[#023020] mt-1">
+                {formData.symptoms_details}
+              </p>
+            </div>
+          )}
+        </div>
+        
+        {/* Actions */}
+        <div className="flex flex-wrap gap-3 pt-4 border-t border-[#023020]/10">
+          <button
+            onClick={downloadPDF}
+            className="flex-1 min-w-[140px] bg-[#D4AF37] text-[#023020] py-3 px-4 font-bold text-[10px] tracking-widest uppercase hover:bg-[#c5a032] transition-all shadow-md flex items-center justify-center gap-2"
+          >
+            <FaFilePdf /> Download PDF
+          </button>
+          <button
+            onClick={() => {
+              const dataStr = JSON.stringify(scanResult, null, 2);
+              const dataUri = 'data:application/json;charset=utf-8,'+ encodeURIComponent(dataStr);
+              const linkElement = document.createElement('a');
+              linkElement.setAttribute('href', dataUri);
+              linkElement.setAttribute('download', `skin_analysis_${Date.now()}.json`);
+              linkElement.click();
+            }}
+            className="flex-1 min-w-[140px] border border-[#023020]/20 text-[#023020] py-3 px-4 font-bold text-[10px] tracking-widest uppercase hover:bg-gray-50 transition-all flex items-center justify-center gap-2"
+          >
+            <FaDownload /> Download JSON
+          </button>
+          <button
+            onClick={resetAnalysis}
+            className="flex-1 min-w-[140px] bg-[#023020] text-[#D4AF37] py-3 px-4 font-bold text-[10px] tracking-widest uppercase hover:bg-[#05402a] transition-all shadow-md flex items-center justify-center gap-2"
+          >
+            <FaArrowRight /> New Analysis
+          </button>
+        </div>
+      </div>
+    );
   };
 
-  const sizeInfo = calculateSizeSavings();
+  // Check if we're in the "waiting for results" state
+  const isWaitingForResults = isLoading || (aiAnalysisComplete && !showResults);
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-pink-50 via-rose-50 to-pink-50 py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-4xl mx-auto">
+    <div className="min-h-screen bg-white relative overflow-hidden py-12 sm:py-24 px-4 sm:px-6 lg:px-8">
+      <div className="absolute inset-0 opacity-[0.03] pointer-events-none bg-[url('https://www.transparenttextures.com/patterns/white-diamond.png')]" />
+      
+      <div className="max-w-6xl mx-auto relative z-10">
         
         {/* Header */}
         <div className="text-center mb-12">
-          <h1 className="text-4xl font-bold bg-gradient-to-r from-pink-600 to-rose-600 bg-clip-text text-transparent mb-4">
-            Dubois Beauty Skin Clinic
+          <h4 className="text-[#D4AF37] font-bold tracking-[0.4em] text-[10px] uppercase mb-4">AI Diagnostic Suite</h4>
+          <h1 className="text-3xl md:text-5xl font-serif font-bold text-[#023020] mb-4">
+            The Dubois <span className="italic text-[#D4AF37]">Skin Clinic</span>
           </h1>
-          <p className="text-xl text-gray-600 max-w-2xl mx-auto">
-            Professional Skin Analysis for Melanin-Rich Skin
-          </p>
-          <div className="mt-4 bg-gradient-to-r from-pink-100 to-rose-100 inline-block px-6 py-3 rounded-full border border-pink-200">
-            <span className="text-pink-800 font-semibold text-sm flex items-center justify-center">
-              <FaUser className="mr-2" />
-              Real Dermatologist Analysis - Not AI
+          <div className="w-24 h-[1px] bg-[#D4AF37] mx-auto mb-4 opacity-40" />
+          
+          <div className="inline-block bg-[#023020] text-[#D4AF37] px-5 py-2 rounded-sm border border-[#D4AF37]/30 shadow-lg">
+            <span className="text-[9px] font-bold tracking-[0.2em] uppercase flex items-center justify-center">
+              <FaShieldAlt className="mr-2" />
+              AI-Powered Dermatological Analysis
             </span>
           </div>
         </div>
 
-        {/* Progress Steps */}
-        <div className="flex justify-center mb-12">
-          <div className="flex items-center space-x-8 bg-white/80 backdrop-blur-sm p-6 rounded-2xl shadow-lg border border-pink-100">
-            {[1, 2, 3, 4].map((step) => (
-              <div key={step} className="flex items-center">
-                <div className={`flex items-center justify-center w-12 h-12 rounded-full border-2 transition-all duration-300 ${
-                  currentStep >= step 
-                    ? 'bg-gradient-to-r from-pink-500 to-rose-500 border-transparent text-white shadow-lg' 
-                    : 'border-pink-200 text-pink-300 bg-white'
-                }`}>
-                  {currentStep > step ? <FaCheckCircle /> : step}
+        {/* Main Grid */}
+        <div className="grid lg:grid-cols-3 gap-6">
+          
+          {/* Left Column - Main Analysis */}
+          <div className="lg:col-span-2">
+            <div className="bg-white border border-[#023020]/10 p-6 md:p-8 shadow-xl rounded-sm">
+              
+              {/* Upload Section */}
+              <div className="text-center mb-6">
+                <div className="flex items-center justify-center mb-4">
+                  <div className="relative">
+                    <FaCamera className="text-[#023020] text-3xl" />
+                    <div className={`absolute -top-1 -right-1 w-2 h-2 rounded-full ${isLoading ? 'bg-yellow-500 animate-pulse' : 'bg-[#D4AF37]'}`}></div>
+                  </div>
                 </div>
-                {step < 4 && (
-                  <div className={`w-16 h-1 rounded-full transition-all duration-300 ${
-                    currentStep > step 
-                      ? 'bg-gradient-to-r from-pink-500 to-rose-500' 
-                      : 'bg-pink-100'
-                  }`} />
+                <h2 className="text-xl md:text-2xl font-serif text-[#023020] mb-2">
+                  {showResults ? 'Analysis Complete' : 'Upload Clinical Image'}
+                </h2>
+                {!showResults && !isWaitingForResults && (
+                  <p className="text-gray-500 text-sm max-w-md mx-auto leading-relaxed">
+                    Upload a clinical image for AI dermatological analysis
+                  </p>
+                )}
+                {isWaitingForResults && (
+                  <p className="text-[#D4AF37] text-sm max-w-md mx-auto leading-relaxed">
+                    ⏳ Analyzing your image... Results coming soon!
+                  </p>
                 )}
               </div>
-            ))}
-          </div>
-        </div>
 
-        {/* Step 1: Image Upload */}
-        {currentStep === 1 && (
-          <div className="bg-white rounded-2xl shadow-xl p-8 border border-pink-100">
-            <div className="text-center mb-8">
-              <div className="flex items-center justify-center mb-4">
-                <div className="relative">
-                  <FaCamera className="text-pink-600 text-4xl" />
-                  <div className="absolute -top-1 -right-1 w-3 h-3 bg-fuchsia-500 rounded-full animate-ping"></div>
-                </div>
-              </div>
-              <h2 className="text-2xl font-semibold text-pink-800 mb-2">
-                Upload Your Skin Photos
-              </h2>
-              <p className="text-gray-600">
-                For best results, upload clear photos from different angles (max 4 images)
-              </p>
-            </div>
-
-            {/* Image Upload Area */}
-            <div className="border-2 border-dashed border-pink-200 rounded-2xl p-8 mb-6 bg-gradient-to-br from-pink-25 to-rose-25">
-              
-              {/* Selected Images Preview */}
-              {selectedImages.length > 0 && (
+              {/* Image Preview */}
+              {previewUrl && !showResults && (
                 <div className="mb-6">
-                  <h4 className="font-semibold text-pink-700 mb-4 flex items-center">
-                    <FaImages className="mr-2" />
-                    Selected Images ({selectedImages.length}/4)
-                  </h4>
-                  <div className="grid grid-cols-2 gap-4">
-                    {selectedImages.map((image, index) => (
-                      <div key={index} className="relative group">
-                        <img 
-                          src={image.preview}
-                          alt={`Skin view ${index + 1}`}
-                          className="w-full h-32 object-cover rounded-lg shadow-sm"
-                        />
-                        <button
-                          onClick={() => removeImage(index)}
-                          className="absolute -top-2 -right-2 bg-fuchsia-500 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs hover:bg-fuchsia-600 transition-colors shadow-lg"
-                        >
-                          ×
-                        </button>
-                        <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/60 to-transparent text-white text-xs p-1 rounded-b-lg text-center">
-                          View {index + 1}
-                        </div>
-                      </div>
-                    ))}
+                  <div className="relative max-w-xs mx-auto">
+                    <img 
+                      src={previewUrl} 
+                      alt="Clinical image" 
+                      className="w-full h-auto border border-[#023020]/10 rounded-sm"
+                    />
+                    {!isLoading && !aiAnalysisComplete && (
+                      <button
+                        onClick={removeImage}
+                        className="absolute -top-2 -right-2 bg-[#023020] text-[#D4AF37] rounded-full w-6 h-6 flex items-center justify-center text-sm shadow-md border border-[#D4AF37]/20 hover:bg-[#05402a] transition-all"
+                      >
+                        ×
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* Results Display */}
+              {showResults && scanResult && renderResults()}
+
+              {/* Form Fields - Only show when not showing results */}
+              {!showResults && !isWaitingForResults && (
+                <div className="space-y-4 mb-6">
+                  <div>
+                    <label className="block text-[9px] font-black tracking-widest text-[#023020]/50 uppercase mb-2">
+                      Skin Illness Location <span className="text-red-500">*</span>
+                    </label>
+                    <select
+                      name="skin_illness_location"
+                      value={formData.skin_illness_location}
+                      onChange={handleInputChange}
+                      className="w-full border border-[#023020]/10 p-3 text-sm bg-transparent focus:outline-none focus:border-[#D4AF37] transition-all"
+                      disabled={isLoading}
+                    >
+                      {bodyLocations.map(location => (
+                        <option key={location} value={location}>
+                          {location.charAt(0).toUpperCase() + location.slice(1)}
+                        </option>
+                      ))}
+                    </select>
                   </div>
 
-                  {/* Size Savings */}
-                  {sizeInfo && (
-                    <div className="mt-4 p-3 bg-green-50 rounded-lg border border-green-200">
-                      <div className="text-sm text-green-700 font-medium">
-                        Size Optimization: {sizeInfo.savings}% smaller
-                      </div>
-                      <div className="text-xs text-green-600">
-                        Original: {(sizeInfo.originalSize / 1024 / 1024).toFixed(2)}MB → 
-                        Compressed: {(sizeInfo.compressedSize / 1024 / 1024).toFixed(2)}MB
-                      </div>
-                    </div>
-                  )}
+                  <div>
+                    <label className="block text-[9px] font-black tracking-widest text-[#023020]/50 uppercase mb-2">
+                      Symptoms Duration
+                    </label>
+                    <select
+                      name="symptoms_duration"
+                      value={formData.symptoms_duration}
+                      onChange={handleInputChange}
+                      className="w-full border border-[#023020]/10 p-3 text-sm bg-transparent focus:outline-none focus:border-[#D4AF37] transition-all"
+                      disabled={isLoading}
+                    >
+                      <option value="">Select duration...</option>
+                      {durationOptions.map(duration => (
+                        <option key={duration} value={duration}>
+                          {duration}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
 
-                  {/* Upload Status */}
-                  <div className={`text-sm font-medium mt-3 text-center ${
-                    uploading.includes('success') ? 'text-green-600' : 
-                    uploading.includes('fail') || uploading.includes('error') ? 'text-red-600' : 
-                    'text-blue-600'
-                  }`}>
-                    {uploading}
+                  <div>
+                    <label className="block text-[9px] font-black tracking-widest text-[#023020]/50 uppercase mb-2">
+                      Symptoms Change Over Time
+                    </label>
+                    <select
+                      name="symptoms_change_over_time"
+                      value={formData.symptoms_change_over_time}
+                      onChange={handleInputChange}
+                      className="w-full border border-[#023020]/10 p-3 text-sm bg-transparent focus:outline-none focus:border-[#D4AF37] transition-all"
+                      disabled={isLoading}
+                    >
+                      <option value="">Select change...</option>
+                      {changeOptions.map(change => (
+                        <option key={change} value={change}>
+                          {change}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-[9px] font-black tracking-widest text-[#023020]/50 uppercase mb-2">
+                      Symptoms Details (Optional)
+                    </label>
+                    <textarea
+                      name="symptoms_details"
+                      value={formData.symptoms_details}
+                      onChange={handleInputChange}
+                      rows={2}
+                      className="w-full border border-[#023020]/10 p-3 text-sm bg-transparent focus:outline-none focus:border-[#D4AF37] transition-all placeholder:text-gray-300"
+                      placeholder="Describe any additional symptoms (e.g., itching, bleeding, pain, etc.)"
+                      disabled={isLoading}
+                    />
                   </div>
                 </div>
               )}
 
               {/* Upload Button */}
-              <button
-                onClick={() => fileInputRef.current?.click()}
-                disabled={selectedImages.length >= 4}
-                className="w-full bg-gradient-to-r from-pink-500 to-rose-500 text-white py-4 px-6 rounded-lg font-semibold hover:from-pink-600 hover:to-rose-600 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-300 flex items-center justify-center group shadow-lg mb-4"
-              >
-                <FaUpload className="mr-2 group-hover:scale-110 transition-transform duration-300" />
-                {selectedImages.length === 0 
-                  ? 'Upload Your Photos' 
-                  : `Add More Photos (${4 - selectedImages.length} remaining)`}
-              </button>
-
-              <input
-                type="file"
-                ref={fileInputRef}
-                onChange={imageChange}
-                accept="image/*"
-                multiple
-                className="hidden"
-              />
-
-              <p className="text-xs text-gray-500 text-center">
-                Supported formats: JPG, PNG • Max 4 images • 10MB per image
-              </p>
-            </div>
-
-            {/* Guidelines */}
-            <div className="bg-purple-50 rounded-xl p-6 border border-purple-200 mb-6">
-              <h4 className="font-semibold text-purple-800 mb-3 flex items-center">
-                <FaCamera className="mr-2" />
-                Photo Guidelines:
-              </h4>
-              <ul className="text-sm text-purple-700 space-y-2">
-                <li className="flex items-center">
-                  <span className="w-2 h-2 bg-purple-500 rounded-full mr-3"></span>
-                  Front face view (no makeup)
-                </li>
-                <li className="flex items-center">
-                  <span className="w-2 h-2 bg-purple-500 rounded-full mr-3"></span>
-                  Left and right profile views
-                </li>
-                <li className="flex items-center">
-                  <span className="w-2 h-2 bg-purple-500 rounded-full mr-3"></span>
-                  Close-up of specific concerns
-                </li>
-                <li className="flex items-center">
-                  <span className="w-2 h-2 bg-purple-500 rounded-full mr-3"></span>
-                  Good natural lighting
-                </li>
-                <li className="flex items-center">
-                  <span className="w-2 h-2 bg-purple-500 rounded-full mr-3"></span>
-                  Clear, in-focus images
-                </li>
-              </ul>
-            </div>
-
-            {/* Continue Button */}
-            {selectedImages.length > 0 && (
-              <button
-                onClick={() => setCurrentStep(2)}
-                className="w-full bg-gradient-to-r from-pink-500 to-rose-500 text-white py-4 px-6 rounded-lg font-semibold hover:from-pink-600 hover:to-rose-600 transition-all duration-300 flex items-center justify-center group shadow-lg hover:shadow-xl"
-              >
-                Continue to Profile
-                <FaArrowRight className="ml-2 group-hover:translate-x-1 transition-transform duration-300" />
-              </button>
-            )}
-          </div>
-        )}
-
-        {/* Step 2: Basic Information */}
-        {currentStep === 2 && (
-          <div className="bg-white rounded-2xl shadow-xl overflow-hidden border border-pink-100">
-            <div className="grid md:grid-cols-2 gap-8 p-8">
-              
-              {/* Image Preview */}
-              <div className="bg-gradient-to-br from-pink-50 to-rose-50 p-6 rounded-2xl">
-                <h3 className="text-lg font-semibold text-pink-800 mb-4">Your Photos</h3>
-                <div className="grid grid-cols-2 gap-4">
-                  {selectedImages.map((image, index) => (
-                    <div key={index} className="relative">
-                      <img 
-                        src={image.preview}
-                        alt={`Skin view ${index + 1}`}
-                        className="w-full h-32 object-cover rounded-lg shadow-sm"
-                      />
-                      <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/60 to-transparent text-white text-xs p-1 rounded-b-lg text-center">
-                        View {index + 1}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-                <button 
-                  onClick={() => setCurrentStep(1)}
-                  className="text-pink-600 hover:text-pink-700 text-sm font-medium mt-4 flex items-center"
-                >
-                  <FaArrowRight className="mr-1 rotate-180" />
-                  Change photos
-                </button>
-              </div>
-
-              {/* Form */}
-              <div>
-                <h2 className="text-2xl font-semibold text-pink-800 mb-6">
-                  Personal Information
-                </h2>
-                
-                <div className="space-y-4">
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                      Full Name *
-                    </label>
-                    <input
-                      type="text"
-                      name="name"
-                      value={formData.name}
-                      onChange={handleInputChange}
-                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-pink-200 focus:border-pink-300 transition-colors"
-                      required
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                      Email Address *
-                    </label>
-                    <div className="relative">
-                      <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                        <FaEnvelope className="text-gray-400" />
-                      </div>
-                      <input
-                        type="email"
-                        name="email"
-                        value={formData.email}
-                        onChange={handleInputChange}
-                        className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-pink-200 focus:border-pink-300 transition-colors"
-                        required
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                      Phone Number (Kenyan) *
-                    </label>
-                    <div className="relative">
-                      <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                        <FaPhone className="text-gray-400" />
-                      </div>
-                      <input
-                        type="tel"
-                        name="phone"
-                        value={formData.phone}
-                        onChange={handlePhoneChange}
-                        placeholder="254..."
-                        className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-pink-200 focus:border-pink-300 transition-colors"
-                        required
-                      />
-                    </div>
-                    <p className="text-xs text-gray-500 mt-1">
-                      Must start with 254 (Kenyan number format)
-                    </p>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2">
-                        Age
-                      </label>
-                      <input
-                        type="number"
-                        name="age"
-                        value={formData.age}
-                        onChange={handleInputChange}
-                        className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-pink-200 focus:border-pink-300 transition-colors"
-                        placeholder="e.g., 28"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2">
-                        Skin Type
-                      </label>
-                      <select
-                        name="skinType"
-                        value={formData.skinType}
-                        onChange={handleInputChange}
-                        className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-pink-200 focus:border-pink-300 transition-colors"
-                      >
-                        <option value="">Select skin type</option>
-                        {skinTypes.map(type => (
-                          <option key={type} value={type}>{type}</option>
-                        ))}
-                      </select>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="flex space-x-4 mt-8">
+              {!showResults && !isWaitingForResults && (
+                <div className="border-2 border-dashed border-[#D4AF37]/30 rounded-sm p-6 mb-6 bg-[#fcfaf7]/50">
                   <button
-                    onClick={() => setCurrentStep(1)}
-                    className="flex-1 py-4 px-6 border border-gray-300 text-gray-700 rounded-lg font-semibold hover:bg-gray-50 transition-colors duration-300"
+                    onClick={() => fileInputRef.current?.click()}
+                    disabled={isLoading || !!selectedImage}
+                    className="w-full bg-[#023020] text-[#D4AF37] py-3 px-6 font-bold text-[10px] tracking-[0.3em] uppercase hover:bg-[#05402a] transition-all disabled:opacity-30 disabled:cursor-not-allowed shadow-md flex items-center justify-center group"
                   >
-                    Back
+                    <FaUpload className="mr-3 text-xs" />
+                    {selectedImage ? 'Image Uploaded ✓' : 'Select Image for Analysis'}
                   </button>
-                  <button
-                    onClick={() => setCurrentStep(3)}
-                    className="flex-1 bg-gradient-to-r from-pink-500 to-rose-500 text-white py-4 px-6 rounded-lg font-semibold hover:from-pink-600 hover:to-rose-600 transition-colors duration-300 flex items-center justify-center group shadow-lg"
-                  >
-                    Continue
-                    <FaArrowRight className="ml-2 group-hover:translate-x-1 transition-transform duration-300" />
-                  </button>
+
+                  <input 
+                    type="file" 
+                    ref={fileInputRef} 
+                    onChange={handleImageChange} 
+                    accept="image/*" 
+                    className="hidden" 
+                    disabled={isLoading || !!selectedImage}
+                  />
+                  <p className="text-[8px] text-[#023020]/40 font-bold uppercase tracking-widest text-center mt-3">
+                    JPG, PNG • Max 10MB • Single image
+                  </p>
                 </div>
-              </div>
-            </div>
-          </div>
-        )}
+              )}
 
-        {/* Step 3: Detailed Questionnaire */}
-        {currentStep === 3 && (
-          <div className="bg-white rounded-2xl shadow-xl p-8 border border-pink-100">
-            <h2 className="text-2xl font-semibold text-pink-800 mb-2">
-              Detailed Skin Assessment
-            </h2>
-            <p className="text-gray-600 mb-8">
-              Help our experts understand your skin better for personalized recommendations
-            </p>
-
-            <form onSubmit={submitAnalysis} className="space-y-8">
-              
-              {/* Skin Concerns */}
-              <div>
-                <label className="block text-lg font-semibold text-gray-800 mb-4">
-                  What are your main skin concerns? (Select all that apply)
-                </label>
-                <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-                  {skinConcerns.map(concern => (
-                    <label key={concern} className="flex items-center space-x-3 p-3 border border-gray-200 rounded-lg hover:bg-pink-50 cursor-pointer transition-colors">
-                      <input
-                        type="checkbox"
-                        name="concerns"
-                        value={concern}
-                        checked={formData.concerns.includes(concern)}
-                        onChange={handleInputChange}
-                        className="text-pink-600 focus:ring-pink-200"
-                      />
-                      <span className="text-gray-700">{concern}</span>
-                    </label>
-                  ))}
+              {/* Status */}
+              {aiAnalysisStatus && (
+                <div className={`mb-6 p-3 border rounded-sm flex items-center ${
+                  aiAnalysisComplete && !isLoading ? 'bg-green-50 border-green-200' : 
+                  aiAnalysisStatus.includes('Error') ? 'bg-red-50 border-red-200' :
+                  'bg-[#023020]/5 border-[#D4AF37]/20'
+                }`}>
+                  {isLoading && <div className="animate-spin rounded-full h-3 w-3 border-2 border-[#D4AF37] border-t-transparent mr-3"></div>}
+                  {aiAnalysisComplete && !isLoading && <FaCheckCircle className="text-green-500 mr-3" />}
+                  {aiAnalysisStatus.includes('Error') && <FaExclamationTriangle className="text-red-500 mr-3" />}
+                  <span className={`text-[10px] font-mono ${
+                    aiAnalysisComplete && !isLoading ? 'text-green-700' : 
+                    aiAnalysisStatus.includes('Error') ? 'text-red-700' :
+                    'text-[#023020]'
+                  }`}>
+                    {aiAnalysisStatus}
+                  </span>
                 </div>
-              </div>
+              )}
 
-              {/* Additional Fields */}
-              <div className="grid md:grid-cols-2 gap-6">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Environment
-                  </label>
-                  <select
-                    name="environment"
-                    value={formData.environment}
-                    onChange={handleInputChange}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-pink-200 focus:border-pink-300 transition-colors"
-                  >
-                    <option value="">Select environment</option>
-                    {environments.map(env => (
-                      <option key={env} value={env}>{env}</option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Stress Level
-                  </label>
-                  <select
-                    name="stressLevel"
-                    value={formData.stressLevel}
-                    onChange={handleInputChange}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-pink-200 focus:border-pink-300 transition-colors"
-                  >
-                    <option value="">Select stress level</option>
-                    {stressLevels.map(level => (
-                      <option key={level} value={level}>{level}</option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Diet
-                </label>
-                <select
-                  name="diet"
-                  value={formData.diet}
-                  onChange={handleInputChange}
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-pink-200 focus:border-pink-300 transition-colors"
-                >
-                  <option value="">Select diet</option>
-                  {diets.map(diet => (
-                    <option key={diet} value={diet}>{diet}</option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Current Skincare Routine
-                </label>
-                <textarea
-                  name="currentRoutine"
-                  value={formData.currentRoutine}
-                  onChange={handleInputChange}
-                  rows={3}
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-pink-200 focus:border-pink-300 transition-colors"
-                  placeholder="Describe your current skincare products and routine..."
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Skin Goals
-                </label>
-                <textarea
-                  name="goals"
-                  value={formData.goals}
-                  onChange={handleInputChange}
-                  rows={2}
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-pink-200 focus:border-pink-300 transition-colors"
-                  placeholder="What are your main skin goals?"
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Allergies or Sensitivities
-                </label>
-                <input
-                  type="text"
-                  name="allergies"
-                  value={formData.allergies}
-                  onChange={handleInputChange}
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-pink-200 focus:border-pink-300 transition-colors"
-                  placeholder="List any allergies or sensitivities..."
-                />
-              </div>
-
-              {/* Processing Time Notice */}
-              <div className="bg-gradient-to-r from-fuchsia-50 to-purple-50 rounded-lg p-6 border border-fuchsia-200">
-                <div className="flex items-center space-x-4">
-                  <div className="bg-fuchsia-500 text-white p-3 rounded-full">
-                    <FaClock className="text-xl" />
-                  </div>
-                  <div>
-                    <h3 className="text-lg font-semibold text-fuchsia-800 mb-2">
-                      Expert Review Timeline: 7-14 Days
-                    </h3>
-                    <p className="text-fuchsia-700 text-sm">
-                      Your assessment will be personally reviewed by certified dermatologists. 
-                      This is not an AI analysis - you'll receive personalized recommendations from real skin experts.
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex space-x-4">
+              {/* Analyze Button */}
+              {!showResults && !isWaitingForResults && (
                 <button
-                  type="button"
-                  onClick={() => setCurrentStep(2)}
-                  className="flex-1 py-4 px-6 border border-gray-300 text-gray-700 rounded-lg font-semibold hover:bg-gray-50 transition-colors duration-300"
-                >
-                  Back
-                </button>
-                <button
-                  type="submit"
-                  disabled={isLoading}
-                  className="flex-1 bg-gradient-to-r from-pink-500 to-rose-500 text-white py-4 px-6 rounded-lg font-semibold hover:from-pink-600 hover:to-rose-600 disabled:opacity-50 transition-colors duration-300 flex items-center justify-center shadow-lg"
+                  onClick={scanImageWithAI}
+                  disabled={!selectedImage || isLoading}
+                  className="w-full bg-[#D4AF37] text-[#023020] py-3 px-6 font-bold text-[10px] tracking-[0.3em] uppercase hover:bg-[#c5a032] transition-all disabled:opacity-30 disabled:cursor-not-allowed shadow-md flex items-center justify-center gap-3"
                 >
                   {isLoading ? (
                     <>
-                      <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white mr-2"></div>
-                      {uploading}
+                      <FaSpinner className="animate-spin" />
+                      Analyzing...
                     </>
                   ) : (
-                    'Submit for Expert Analysis'
+                    <>
+                      <FaShieldAlt />
+                      Run AI Analysis
+                    </>
                   )}
                 </button>
-              </div>
-            </form>
-          </div>
-        )}
+              )}
 
-        {/* Step 4: Results */}
-        {currentStep === 4 && analysisData && (
-          <div className="bg-white rounded-2xl shadow-xl overflow-hidden border border-pink-100">
-            <div className="bg-gradient-to-r from-pink-500 to-rose-500 text-white p-8 text-center">
-              <FaCheckCircle className="text-4xl mx-auto mb-4" />
-              <h2 className="text-3xl font-semibold mb-2">Analysis Submitted Successfully!</h2>
-              <p className="text-pink-100 text-lg">
-                Your photos have been sent to our expert dermatologists
-              </p>
+              {/* Analysis Progress Indicator */}
+              {isLoading && (
+                <div className="mt-4 p-4 bg-[#023020]/5 border border-[#D4AF37]/20 rounded-sm">
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-xs text-[#023020] font-bold">Analyzing your image...</span>
+                    <span className="text-xs text-[#D4AF37]">Processing</span>
+                  </div>
+                  <div className="w-full bg-gray-200 rounded-full h-1.5">
+                    <div className="bg-[#D4AF37] h-1.5 rounded-full animate-pulse" style={{ width: '60%' }}></div>
+                  </div>
+                  <p className="text-[9px] text-gray-400 mt-2 font-mono">
+                    This may take a few moments
+                  </p>
+                </div>
+              )}
             </div>
+          </div>
 
-            <div className="p-8">
+          {/* Right Column - Optional Patient Information */}
+          <div className="lg:col-span-1">
+            <div className="bg-white border border-[#023020]/10 p-6 shadow-xl rounded-sm sticky top-6">
+              <div className="flex items-center gap-3 mb-6">
+                <FaUser className="text-[#D4AF37] text-xl" />
+                <h3 className="text-sm font-serif text-[#023020]">Patient Information</h3>
+                <span className="ml-auto text-[8px] font-bold tracking-widest text-[#023020]/30 uppercase">Optional</span>
+              </div>
               
-              {/* Processing Time Notice */}
-              <div className="bg-gradient-to-r from-fuchsia-50 to-purple-50 rounded-xl p-6 mb-8 border border-fuchsia-200">
-                <div className="flex items-center space-x-4">
-                  <div className="bg-fuchsia-500 text-white p-3 rounded-full">
-                    <FaClock className="text-2xl" />
+              <p className="text-[10px] text-gray-400 mb-4 leading-relaxed">
+                Fill in your details to receive your analysis results via email. This is completely optional.
+              </p>
+
+              <div className="space-y-3">
+                <div>
+                  <label className="block text-[8px] font-black tracking-widest text-[#023020]/50 uppercase mb-1">
+                    Full Name
+                  </label>
+                  <div className="relative">
+                    <FaRegUser className="absolute left-3 top-2.5 text-[#D4AF37] text-xs" />
+                    <input
+                      type="text"
+                      name="name"
+                      value={patientInfo.name}
+                      onChange={handlePatientInfoChange}
+                      placeholder="John Doe"
+                      className="w-full border border-[#023020]/10 pl-8 pr-3 py-2 text-sm bg-transparent focus:outline-none focus:border-[#D4AF37] transition-all"
+                      disabled={isSubmitting}
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-[8px] font-black tracking-widest text-[#023020]/50 uppercase mb-1">
+                    Email Address
+                  </label>
+                  <div className="relative">
+                    <FaEnvelope className="absolute left-3 top-2.5 text-[#D4AF37] text-xs" />
+                    <input
+                      type="email"
+                      name="email"
+                      value={patientInfo.email}
+                      onChange={handlePatientInfoChange}
+                      placeholder="john@example.com"
+                      className="w-full border border-[#023020]/10 pl-8 pr-3 py-2 text-sm bg-transparent focus:outline-none focus:border-[#D4AF37] transition-all"
+                      disabled={isSubmitting}
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-[8px] font-black tracking-widest text-[#023020]/50 uppercase mb-1">
+                    Phone Number
+                  </label>
+                  <div className="relative">
+                    <FaPhone className="absolute left-3 top-2.5 text-[#D4AF37] text-xs" />
+                    <input
+                      type="tel"
+                      name="phone"
+                      value={patientInfo.phone}
+                      onChange={handlePhoneChange}
+                      placeholder="254XXXXXXXXX"
+                      className="w-full border border-[#023020]/10 pl-8 pr-3 py-2 text-sm font-mono bg-transparent focus:outline-none focus:border-[#D4AF37] transition-all"
+                      disabled={isSubmitting}
+                    />
+                  </div>
+                  <p className="text-[7px] text-gray-300 mt-1">Format: 254XXXXXXXXX</p>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[8px] font-black tracking-widest text-[#023020]/50 uppercase mb-1">
+                      Age
+                    </label>
+                    <div className="relative">
+                      <FaRegCalendar className="absolute left-3 top-2.5 text-[#D4AF37] text-xs" />
+                      <input
+                        type="number"
+                        name="age"
+                        value={patientInfo.age}
+                        onChange={handlePatientInfoChange}
+                        placeholder="30"
+                        className="w-full border border-[#023020]/10 pl-8 pr-3 py-2 text-sm bg-transparent focus:outline-none focus:border-[#D4AF37] transition-all"
+                        disabled={isSubmitting}
+                      />
+                    </div>
                   </div>
                   <div>
-                    <h3 className="text-xl font-semibold text-fuchsia-800 mb-2">
-                      Expected Review Time: 7-14 Days
-                    </h3>
-                    <p className="text-fuchsia-700">
-                      Our dermatologists are personally reviewing your case. You'll receive your personalized 
-                      skincare plan via email and SMS to {formData.phone} within 7-14 days.
-                    </p>
+                    <label className="block text-[8px] font-black tracking-widest text-[#023020]/50 uppercase mb-1">
+                      Gender
+                    </label>
+                    <select
+                      name="gender"
+                      value={patientInfo.gender}
+                      onChange={handlePatientInfoChange}
+                      className="w-full border border-[#023020]/10 p-2 text-sm bg-transparent focus:outline-none focus:border-[#D4AF37] transition-all"
+                      disabled={isSubmitting}
+                    >
+                      <option value="">Select</option>
+                      {genderOptions.map(gender => (
+                        <option key={gender} value={gender}>{gender}</option>
+                      ))}
+                    </select>
                   </div>
                 </div>
               </div>
 
-              {/* Expert Details */}
-              <div className="bg-gradient-to-r from-pink-50 to-rose-50 rounded-xl p-6 mb-8 border border-pink-200">
-                <div className="flex items-center space-x-4">
-                  <div className="bg-pink-500 text-white p-3 rounded-full">
-                    <FaUser className="text-2xl" />
-                  </div>
-                  <div>
-                    <h3 className="text-lg font-semibold text-pink-800">
-                      {analysisData.expertDetails.name}
-                    </h3>
-                    <p className="text-pink-600">{analysisData.expertDetails.specialty}</p>
-                    <p className="text-pink-500 text-sm">Experience: {analysisData.expertDetails.experience}</p>
-                  </div>
-                  <div className="ml-auto bg-green-100 text-green-800 px-3 py-1 rounded-full text-sm font-semibold">
-                    ✅ Verified Expert
-                  </div>
-                </div>
-              </div>
+              {/* Submit Button */}
+              <button
+                onClick={submitPatientInfo}
+                disabled={isSubmitting || !aiAnalysisComplete}
+                className="w-full mt-6 bg-[#023020] text-[#D4AF37] py-3 px-4 font-bold text-[9px] tracking-[0.3em] uppercase hover:bg-[#05402a] transition-all disabled:opacity-30 disabled:cursor-not-allowed shadow-md flex items-center justify-center gap-2"
+              >
+                {isSubmitting ? (
+                  <>
+                    <FaSpinner className="animate-spin" />
+                    Submitting...
+                  </>
+                ) : submitSuccess ? (
+                  <>
+                    <FaCheckCircle />
+                    Submitted ✓
+                  </>
+                ) : (
+                  <>
+                    <FaClipboardCheck />
+                    {!aiAnalysisComplete ? 'Wait for Analysis' : 'Submit Information'}
+                  </>
+                )}
+              </button>
 
-              {/* Next Steps */}
-              <div className="bg-purple-50 rounded-xl p-6 mb-8 border border-purple-200">
-                <h3 className="text-xl font-semibold text-purple-800 mb-4">What Happens Next?</h3>
-                <div className="space-y-3 text-purple-700">
-                  <div className="flex items-center">
-                    <div className="w-2 h-2 bg-purple-500 rounded-full mr-3"></div>
-                    <span>Our dermatologists will personally review your photos and information</span>
-                  </div>
-                  <div className="flex items-center">
-                    <div className="w-2 h-2 bg-purple-500 rounded-full mr-3"></div>
-                    <span>You'll receive a comprehensive skincare plan via email and SMS</span>
-                  </div>
-                  <div className="flex items-center">
-                    <div className="w-2 h-2 bg-purple-500 rounded-full mr-3"></div>
-                    <span>Follow-up consultation available if needed</span>
-                  </div>
+              {/* Submit Status */}
+              {submitSuccess && (
+                <div className="mt-3 p-2 bg-green-50 border border-green-200 rounded-sm text-center">
+                  <p className="text-[10px] text-green-700">✓ Information submitted successfully!</p>
                 </div>
-              </div>
+              )}
 
-              {/* Trust Indicators */}
-              <div className="grid md:grid-cols-3 gap-6 mt-12">
-                <div className="text-center p-6 bg-white rounded-xl shadow-sm border border-pink-100">
-                  <div className="text-3xl mb-3">👩‍⚕️</div>
-                  <h3 className="font-semibold text-gray-800 mb-2">Real Experts</h3>
-                  <p className="text-sm text-gray-600">Certified dermatologists, not AI</p>
+              {submitError && (
+                <div className="mt-3 p-2 bg-red-50 border border-red-200 rounded-sm text-center">
+                  <p className="text-[10px] text-red-700">{submitError}</p>
                 </div>
-                <div className="text-center p-6 bg-white rounded-xl shadow-sm border border-pink-100">
-                  <div className="text-3xl mb-3">⏰</div>
-                  <h3 className="font-semibold text-gray-800 mb-2">7-14 Day Review</h3>
-                  <p className="text-sm text-gray-600">Thorough personal analysis</p>
-                </div>
-                <div className="text-center p-6 bg-white rounded-xl shadow-sm border border-pink-100">
-                  <div className="text-3xl mb-3">💬</div>
-                  <h3 className="font-semibold text-gray-800 mb-2">Follow-up Support</h3>
-                  <p className="text-sm text-gray-600">Continued expert guidance</p>
-                </div>
-              </div>
+              )}
 
-              <div className="flex space-x-4 mt-8">
-                <button
-                  onClick={resetAnalysis}
-                  className="flex-1 py-4 px-6 border border-gray-300 text-gray-700 rounded-lg font-semibold hover:bg-gray-50 transition-colors duration-300"
-                >
-                  New Analysis
-                </button>
-                <button className="flex-1 bg-gradient-to-r from-pink-500 to-rose-500 text-white py-4 px-6 rounded-lg font-semibold hover:from-pink-600 hover:to-rose-600 transition-colors duration-300 shadow-lg">
-                  Contact Support
-                </button>
+              {/* Note */}
+              <div className="mt-4 p-3 bg-[#fcfaf7] border border-[#023020]/5 rounded-sm">
+                <p className="text-[8px] text-gray-400 leading-relaxed">
+                  <FaRegClock className="inline mr-1" />
+                  Your information will only be used to send you analysis results. We respect your privacy.
+                </p>
               </div>
             </div>
           </div>
-        )}
+        </div>
       </div>
     </div>
   );

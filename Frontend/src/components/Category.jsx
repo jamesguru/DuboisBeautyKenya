@@ -4,33 +4,30 @@ const Category = () => {
   const navigate = useNavigate();
 
   const categories = [
-  
-
     { 
       id: 5, 
       name: "Cleansers", 
-      bg: "bg-indigo-100", 
-      icon: "✨" 
+      desc: "Purifying Rituals",
+      img: "https://images.unsplash.com/photo-1556229010-6c3f2c9ca5f8?auto=format&fit=crop&q=80&w=400"
     },
     { 
       id: 6, 
       name: "Moisturizers", 
-      bg: "bg-teal-100", 
-      icon: "💫" 
+      desc: "Deep Hydration",
+      img: "https://images.unsplash.com/photo-1620916566398-39f1143ab7be?auto=format&fit=crop&q=80&w=400" 
     },
     { 
       id: 7, 
       name: "Masks", 
-      tag: "popular", 
-      tagColor: "bg-orange-400", 
-      bg: "bg-violet-100", 
-      icon: "🧖‍♀️" 
+      tag: "Popular", 
+      desc: "Revitalizing Treatments",
+      img: "https://images.unsplash.com/photo-1596755389378-c31d21fd1273?auto=format&fit=crop&q=80&w=400" 
     },
     { 
       id: 8, 
       name: "Sunscreen", 
-      bg: "bg-yellow-100", 
-      icon: "☀️" 
+      desc: "Solar Protection",
+      img: "https://images.unsplash.com/photo-1556228720-195a672e8a03?auto=format&fit=crop&q=80&w=400" 
     }
   ];
 
@@ -38,50 +35,74 @@ const Category = () => {
     navigate(`/products/${categoryName.toLowerCase()}`);
   };
 
-  const CategoryCard = ({ name, tag, tagColor, bg, icon }) => {
+  const CategoryCard = ({ name, tag, desc, img }) => {
     return (
       <div
         onClick={() => handleCategoryClick(name)}
-        className={`relative w-60 h-[50vh] rounded-xl shadow-md flex flex-col items-center justify-center ${bg} cursor-pointer transition-all duration-300 hover:shadow-lg hover:-translate-y-2`}
+        className="group relative w-72 h-[60vh] overflow-hidden cursor-pointer bg-[#023020]"
       >
-        {tag && (
-          <span
-            className={`absolute -top-3 left-3 px-3 py-1 text-sm text-white rounded-full ${tagColor}`}
-          >
-            {tag}
-          </span>
-        )}
-        <div className="text-8xl mb-6">{icon}</div>
-        <div className="text-lg font-semibold text-gray-800">{name}</div>
+        {/* Background Image with Ken Burns Effect */}
+        <div 
+          className="absolute inset-0 bg-cover bg-center transition-transform duration-[2000ms] group-hover:scale-110 opacity-70 group-hover:opacity-40"
+          style={{ backgroundImage: `url(${img})` }}
+        />
+        
+        {/* Border Overlay (Appears on Hover) */}
+        <div className="absolute inset-4 border border-[#D4AF37]/0 group-hover:border-[#D4AF37]/40 transition-all duration-700 z-10" />
+
+        {/* Content */}
+        <div className="absolute inset-0 flex flex-col items-center justify-center text-center p-6 z-20">
+          {tag && (
+            <span className="absolute top-8 left-1/2 -translate-x-1/2 bg-[#D4AF37] text-[#023020] px-4 py-1 text-[9px] font-black tracking-[0.3em] uppercase">
+              {tag}
+            </span>
+          )}
+          
+          <h3 className="text-white font-serif text-3xl mb-2 transition-transform duration-500 group-hover:-translate-y-2">
+            {name}
+          </h3>
+          <p className="text-[#D4AF37] text-[10px] tracking-[0.4em] uppercase font-bold opacity-0 group-hover:opacity-100 transition-all duration-700 delay-100">
+            {desc}
+          </p>
+          
+          {/* Decorative Line */}
+          <div className="w-0 h-[1px] bg-[#D4AF37] mt-4 transition-all duration-700 group-hover:w-12" />
+        </div>
       </div>
     );
   };
 
   return (
-    <div className="px-4 py-16 bg-gradient-to-b from-white to-rose-50/30">
-      <div className="max-w-7xl mx-auto">
-        <div className="text-center mb-16">
-          <div className="inline-flex items-center justify-center bg-white/80 backdrop-blur-md text-gray-700 px-6 py-3 rounded-full text-sm font-medium mb-6 shadow-lg border border-gray-200">
-            <svg className="w-4 h-4 mr-2" fill="currentColor" viewBox="0 0 20 20">
-              <path fillRule="evenodd" d="M12.395 2.553a1 1 0 00-1.45-.385c-.345.23-.614.558-.822.88-.214.33-.403.713-.57 1.116-.334.804-.614 1.768-.84 2.734a31.365 31.365 0 00-.613 3.58 2.64 2.64 0 01-.945-1.067c-.328-.68-.398-1.534-.398-2.654A1 1 0 005.05 6.05 6.981 6.981 0 003 11a7 7 0 1011.95-4.95c-.592-.591-.98-.985-1.348-1.467-.363-.476-.724-1.063-1.207-2.03zM12.12 15.12A3 3 0 017 13s.879.5 2.5.5c0-1 .5-4 1.25-4.5.5 1 .786 1.293 1.371 1.879A2.99 2.99 0 0113 13a2.99 2.99 0 01-.879 2.121z" clipRule="evenodd" />
-            </svg>
-            ✨ Premium Skincare Collection
-          </div>
-          <h1 className="text-5xl md:text-6xl font-bold text-gray-800 mb-6">
-            Shop By Category
+    <div className="relative px-6 py-24 bg-white overflow-hidden">
+      {/* Subtle Marble Texture */}
+      <div className="absolute inset-0 opacity-30 pointer-events-none bg-[url('https://www.transparenttextures.com/patterns/white-diamond.png')]" />
+
+      <div className="max-w-7xl mx-auto relative z-10">
+        <div className="text-center mb-20">
+          <h4 className="text-[#D4AF37] font-bold tracking-[0.5em] text-[10px] uppercase mb-4">
+            Curation
+          </h4>
+          <h1 className="text-5xl md:text-6xl font-serif font-bold text-[#023020] mb-8">
+            Shop By <span className="italic text-[#D4AF37]">Category</span>
           </h1>
-          <p className="text-xl text-gray-600 max-w-3xl mx-auto leading-relaxed bg-white/50 backdrop-blur-sm rounded-2xl p-6 shadow-lg border border-white/50">
-            Discover our carefully curated collection of beauty products designed to enhance your natural beauty
+          <div className="w-20 h-[1.5px] bg-[#D4AF37] mx-auto mb-8 opacity-40" />
+          <p className="text-[#023020]/70 text-lg max-w-2xl mx-auto font-light leading-relaxed italic">
+            "Discover our meticulously curated collectives, where science meets sensory indulgence."
           </p>
         </div>
         
-        <div className="flex gap-8 justify-center flex-wrap">
+        <div className="flex gap-6 justify-center flex-wrap">
           {categories.map((cat) => (
             <CategoryCard key={cat.id} {...cat} />
           ))}
         </div>
-        
 
+        {/* Bottom Decorative Element */}
+        <div className="mt-20 flex justify-center items-center gap-4">
+           <div className="h-[1px] w-20 bg-[#D4AF37]/20" />
+           <span className="text-[#023020]/30 text-[9px] font-bold tracking-[0.5em] uppercase">The Dubois Standard</span>
+           <div className="h-[1px] w-20 bg-[#D4AF37]/20" />
+        </div>
       </div>
     </div>
   );
