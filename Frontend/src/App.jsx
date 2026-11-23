@@ -28,14 +28,14 @@ function App() {
   
   const Layout = () => {
     return (
-      <AnalyticsProvider> {/* Move AnalyticsProvider here */}
+
         <div>
           <ScrollToTop />
           <Navbar />
           <Outlet />
           <Footer />
         </div>
-      </AnalyticsProvider>
+
     );
   };
 

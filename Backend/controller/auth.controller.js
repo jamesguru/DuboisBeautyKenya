@@ -5,19 +5,20 @@ import generateToken from "../util/generateToken.js";
 // REGISTER USER
 // route POST /api/v1/auth/register
 // @access public
-
 const registerUser = asyncHandler(async (req, res) => {
-  const { name, email, password } = req.body;
-  const userExists = await User.findOne({ email });
+  const { name, email, password, phone } = req.body;
+
+  const userExists = await User.findOne({ email: email?.toLowerCase().trim() });
   if (userExists) {
     res.status(400);
     throw new Error("User already exists");
   }
 
   const user = await User.create({
-    name,
-    email,
+    name: name?.trim(),
+    email: email?.toLowerCase().trim(),
     password,
+    phone: phone?.trim() || "",
   });
 
   if (user) {
@@ -26,6 +27,8 @@ const registerUser = asyncHandler(async (req, res) => {
       _id: user._id,
       name: user.name,
       email: user.email,
+      phone: user.phone,
+      role: user.role,
     });
   } else {
     res.status(400);
@@ -33,19 +36,20 @@ const registerUser = asyncHandler(async (req, res) => {
   }
 });
 
-//LOGIN USER
+// LOGIN USER
 // route POST /api/v1/auth/login
-//@access public
-
+// @access public
 const loginUser = asyncHandler(async (req, res) => {
   const { email, password } = req.body;
-  const user = await User.findOne({ email });
+  const user = await User.findOne({ email: email?.toLowerCase().trim() });
+
   if (user && (await user.matchPassword(password))) {
     generateToken(res, user._id);
     res.status(200).json({
       _id: user._id,
       name: user.name,
       email: user.email,
+      phone: user.phone,
       role: user.role,
     });
   } else {
@@ -56,8 +60,7 @@ const loginUser = asyncHandler(async (req, res) => {
 
 // LOGOUT USER
 // route POST /api/v1/auth/logout
-//@access public
-
+// @access public
 const logOut = asyncHandler(async (req, res) => {
   res.cookie("jwt", "", {
     httpOnly: true,
@@ -67,4 +70,4 @@ const logOut = asyncHandler(async (req, res) => {
   res.status(200).json({ message: "Logout successfully" });
 });
 
-export {logOut, loginUser, registerUser};
+export { logOut, loginUser, registerUser };

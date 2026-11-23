@@ -1,1080 +1,719 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { 
-  FaUpload, FaCamera, FaCheckCircle, FaArrowRight, 
-  FaImages, FaShieldAlt, FaClipboardCheck,
-  FaSpinner, FaExclamationTriangle, FaDownload,
-  FaFilePdf, FaRegClock, FaRegLightbulb, FaRegClipboard,
-  FaUser, FaEnvelope, FaPhone, FaRegUser, FaRegCalendar
-} from 'react-icons/fa';
-import axios from "axios";
-import jsPDF from 'jspdf';
+import React, { useState, useEffect } from "react";
+import { Link } from "react-router-dom";
+import { useSelector } from "react-redux";
+import { toast, ToastContainer } from "react-toastify";
+import "react-toastify/dist/ReactToastify.css";
+import {
+  FaCamera,
+  FaCheckCircle,
+  FaCreditCard,
+  FaLock,
+  FaSpinner,
+  FaTimes,
+  FaTrashAlt,
+  FaCalendarAlt,
+  FaUserMd,
+  FaWhatsapp
+} from "react-icons/fa";
+import { paymentRequest, userRequest } from "../requestMethods";
+
+const ASSESSMENT_FEE_KES = 350;
+const CLOUDINARY_CLOUD_NAME = "dap91fhxh";
+const CLOUDINARY_UPLOAD_PRESET = "uploads";
 
 const SkinClinic = () => {
-  const [selectedImage, setSelectedImage] = useState(null);
-  const [isLoading, setIsLoading] = useState(false);
-  const [scanResult, setScanResult] = useState(null);
-  const [aiAnalysisStatus, setAiAnalysisStatus] = useState("");
-  const [aiAnalysisComplete, setAiAnalysisComplete] = useState(false);
-  const [previewUrl, setPreviewUrl] = useState(null);
-  const [showResults, setShowResults] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [submitSuccess, setSubmitSuccess] = useState(false);
-  const [submitError, setSubmitError] = useState(null);
-  
-  const resultsRef = useRef(null);
-  const fileInputRef = useRef(null);
+  const user = useSelector((state) => state.user);
+  const currentUser = user?.currentUser;
+
+  const formatKenyanPhone = (raw = "") => {
+    let cleaned = String(raw).replace(/\D/g, "");
+    if (cleaned.startsWith("0")) cleaned = "254" + cleaned.slice(1);
+    if (cleaned.length > 12) cleaned = cleaned.slice(0, 12);
+    return cleaned;
+  };
 
   const [formData, setFormData] = useState({
-    skin_illness_location: 'face',
-    symptoms_duration: '',
-    symptoms_details: '',
-    symptoms_change_over_time: ''
+    name: currentUser?.name || "",
+    email: currentUser?.email || "",
+    phone: formatKenyanPhone(currentUser?.phone || ""),
+    skinType: "combination",
+    concerns: ["darkSpots"],
+    notes: ""
   });
 
-  const [patientInfo, setPatientInfo] = useState({
-    name: '',
-    email: '',
-    phone: '',
-    age: '',
-    gender: ''
-  });
+  const [photos, setPhotos] = useState([]); // { name, file, preview }
+  const [uploadedUrls, setUploadedUrls] = useState([]);
+  const [phoneError, setPhoneError] = useState("");
+  const [isProcessing, setIsProcessing] = useState(false);
+  const [statusText, setStatusText] = useState("");
 
-  // ScanSkinAI API Key and URL
-  const API_KEY = 'QI_OslrZrTTZ7FdOPhFtp54ahxdjFYO-tI71cc5IbkQ';
-  const API_URL = 'https://scanskinai.aihealthpred.com/api/detect/';
+  // Pesapal Payment Iframe States
+  const [showPaymentIframe, setShowPaymentIframe] = useState(false);
+  const [paymentUrl, setPaymentUrl] = useState("");
+  const [isIframeLoading, setIsIframeLoading] = useState(true);
+  const [currentReferenceId, setCurrentReferenceId] = useState(null);
+  const [submissionComplete, setSubmissionComplete] = useState(false);
+  const [paymentPaid, setPaymentPaid] = useState(false);
 
-  const bodyLocations = [
-    'face', 'neck', 'chest', 'back', 'shoulder', 'arm', 
-    'hand', 'leg', 'thigh', 'foot', 'scalp', 'other'
-  ];
+  // Sync user details if logged in
+  useEffect(() => {
+    if (currentUser) {
+      setFormData((prev) => ({
+        ...prev,
+        name: prev.name || currentUser.name || "",
+        email: prev.email || currentUser.email || "",
+        phone: prev.phone || formatKenyanPhone(currentUser.phone || "")
+      }));
+    }
+  }, [currentUser]);
 
-  const durationOptions = [
-    'Less than 1 week',
-    '1-2 weeks',
-    '2-4 weeks',
-    '1-3 months',
-    '3-6 months',
-    '6-12 months',
-    'More than 1 year',
-    'Unknown'
-  ];
+  // Poll Pesapal payment status every 3 seconds
+  useEffect(() => {
+    let intervalId;
 
-  const changeOptions = [
-    'No change',
-    'Increasing in size',
-    'Decreasing in size',
-    'Changing color',
-    'Changing shape',
-    'Bleeding',
-    'Itching',
-    'Painful',
-    'Unknown'
-  ];
-
-  const genderOptions = ['Male', 'Female', 'Other', 'Prefer not to say'];
-
-  // Convert image to JPG format
-  const convertToJPG = (file, maxWidth = 800, quality = 0.85) => {
-    return new Promise((resolve, reject) => {
-      const canvas = document.createElement('canvas');
-      const ctx = canvas.getContext('2d');
-      const img = new Image();
-      
-      img.onload = () => {
+    if (showPaymentIframe && currentReferenceId) {
+      intervalId = setInterval(async () => {
         try {
-          let width = img.width;
-          let height = img.height;
-          
-          if (width > maxWidth) {
-            const ratio = maxWidth / width;
-            width = maxWidth;
-            height = height * ratio;
+          const response = await userRequest.get(
+            `/pesapal/status?trackingId=${currentReferenceId}&reference=${currentReferenceId}`
+          );
+
+          if (response.data?.status === "COMPLETED") {
+            clearInterval(intervalId);
+            setShowPaymentIframe(false);
+            setPaymentUrl("");
+            setPaymentPaid(true);
+            toast.success(`Payment of KES ${ASSESSMENT_FEE_KES} confirmed!`);
           }
-          
-          canvas.width = width;
-          canvas.height = height;
-          
-          ctx.imageSmoothingEnabled = true;
-          ctx.imageSmoothingQuality = 'high';
-          ctx.drawImage(img, 0, 0, width, height);
-          
-          canvas.toBlob((blob) => {
-            resolve(blob);
-          }, 'image/jpeg', quality);
         } catch (error) {
-          reject(error);
+          console.error("Error checking Pesapal status:", error);
         }
-      };
-      
-      img.onerror = () => reject(new Error('Failed to load image'));
-      img.src = URL.createObjectURL(file);
-    });
-  };
-
-  const handleImageChange = async (e) => {
-    if (e.target.files && e.target.files.length > 0) {
-      const file = e.target.files[0];
-      
-      const preview = URL.createObjectURL(file);
-      setPreviewUrl(preview);
-      
-      try {
-        const jpgBlob = await convertToJPG(file);
-        setSelectedImage({
-          originalFile: file,
-          jpgBlob: jpgBlob,
-          preview: preview,
-          name: file.name
-        });
-        setAiAnalysisComplete(false);
-        setScanResult(null);
-        setShowResults(false);
-        setSubmitSuccess(false);
-        setSubmitError(null);
-        setAiAnalysisStatus("Image ready for analysis");
-      } catch (error) {
-        console.error('Error converting image:', error);
-        alert('Failed to process image. Please try again.');
-      }
-      
-      if (fileInputRef.current) {
-        fileInputRef.current.value = '';
-      }
-    }
-  };
-
-  const removeImage = () => {
-    if (previewUrl) {
-      URL.revokeObjectURL(previewUrl);
-    }
-    setSelectedImage(null);
-    setPreviewUrl(null);
-    setScanResult(null);
-    setAiAnalysisComplete(false);
-    setShowResults(false);
-    setSubmitSuccess(false);
-    setSubmitError(null);
-    setAiAnalysisStatus("");
-  };
-
-  const scanImageWithAI = async () => {
-    if (!selectedImage) {
-      alert('Please upload a clinical image first');
-      return;
+      }, 3000);
     }
 
-    setIsLoading(true);
-    setAiAnalysisStatus("Preparing image for AI analysis...");
-    setShowResults(false);
-    setSubmitSuccess(false);
-    setSubmitError(null);
-    
-    try {
-      const formData = new FormData();
-      
-      const file = new File(
-        [selectedImage.jpgBlob], 
-        `scan_${Date.now()}.jpg`, 
-        { type: 'image/jpeg' }
-      );
-      
-      formData.append('input_image', file);
-      formData.append('skin_illness_location', formData.skin_illness_location);
-      
-      if (formData.symptoms_duration) {
-        formData.append('symptoms_duration', formData.symptoms_duration);
-      }
-      if (formData.symptoms_details) {
-        formData.append('symptoms_details', formData.symptoms_details);
-      }
-      if (formData.symptoms_change_over_time) {
-        formData.append('symptoms_change_over_time', formData.symptoms_change_over_time);
-      }
+    return () => {
+      if (intervalId) clearInterval(intervalId);
+    };
+  }, [showPaymentIframe, currentReferenceId]);
 
-      setAiAnalysisStatus(`Analyzing image with ScanSkinAI...`);
+  const validatePhoneNumber = (phone) => {
+    const cleanedPhone = String(phone).replace(/\D/g, "");
+    const kenyanRegex = /^(254|0)(7[0-9]|1[0-1])[0-9]{7}$/;
 
-      const response = await axios.post(
-        API_URL,
-        formData,
-        {
-          headers: {
-            'X-API-KEY': API_KEY,
-            'Content-Type': 'multipart/form-data',
-          },
-          timeout: 30000,
-        }
-      );
-      
-      console.log('ScanSkinAI Response:', response.data);
-      
-      setScanResult(response.data);
-      setAiAnalysisComplete(true);
-      setAiAnalysisStatus("Analysis complete!");
-      setShowResults(true);
-      
-    } catch (error) {
-      console.error('ScanSkinAI API error:', error);
-      
-      let errorMessage = 'Analysis failed. ';
-      
-      if (error.code === 'ENOTFOUND' || error.message.includes('Could not resolve host')) {
-        errorMessage = 'Cannot reach the ScanSkinAI server. Please check your internet connection.';
-      } else if (error.response) {
-        errorMessage += `Server error (${error.response.status}): ${error.response.data?.message || error.response.data?.detail || 'Unknown error'}`;
-        console.error('Response data:', error.response.data);
-      } else if (error.request) {
-        errorMessage += 'No response from server. Please check your connection.';
-      } else {
-        errorMessage += error.message;
-      }
-      
-      setAiAnalysisStatus(`Error: ${errorMessage}`);
-      alert(errorMessage);
-    } finally {
-      setIsLoading(false);
+    if (!cleanedPhone) {
+      return { isValid: false, message: "Kenyan phone number is required" };
     }
-  };
-
-  const resetAnalysis = () => {
-    if (previewUrl) {
-      URL.revokeObjectURL(previewUrl);
+    if (!kenyanRegex.test(cleanedPhone)) {
+      return { isValid: false, message: "Enter a valid Kenyan phone number (e.g. 254712345678)" };
     }
-    setSelectedImage(null);
-    setPreviewUrl(null);
-    setScanResult(null);
-    setAiAnalysisComplete(false);
-    setShowResults(false);
-    setSubmitSuccess(false);
-    setSubmitError(null);
-    setIsLoading(false);
-    setFormData({
-      skin_illness_location: 'face',
-      symptoms_duration: '',
-      symptoms_details: '',
-      symptoms_change_over_time: ''
-    });
-    setPatientInfo({
-      name: '',
-      email: '',
-      phone: '',
-      age: '',
-      gender: ''
-    });
-  };
 
-  const handleInputChange = (e) => {
-    const { name, value } = e.target;
-    setFormData(prev => ({
-      ...prev,
-      [name]: value
-    }));
-  };
-
-  const handlePatientInfoChange = (e) => {
-    const { name, value } = e.target;
-    setPatientInfo(prev => ({
-      ...prev,
-      [name]: value
-    }));
+    let formatted = cleanedPhone;
+    if (cleanedPhone.startsWith("0")) {
+      formatted = "254" + cleanedPhone.substring(1);
+    }
+    return { isValid: true, formatted };
   };
 
   const handlePhoneChange = (e) => {
-    let value = e.target.value.replace(/\D/g, '');
-    if (value.startsWith('0')) {
-      value = '254' + value.slice(1);
-    }
-    if (!value.startsWith('254') && value.length > 0) {
-      value = '254' + value;
-    }
-    if (value.length > 12) {
-      value = value.slice(0, 12);
-    }
-    setPatientInfo(prev => ({ ...prev, phone: value }));
+    const formatted = formatKenyanPhone(e.target.value);
+    const check = validatePhoneNumber(formatted);
+    setPhoneError(check.isValid ? "" : check.message);
+    setFormData((prev) => ({ ...prev, phone: formatted }));
   };
 
-  // Submit patient information to backend (optional)
-  const submitPatientInfo = async () => {
-    // Validate required fields
-    if (!patientInfo.name || !patientInfo.email || !patientInfo.phone) {
-      alert('Please fill in your name, email, and phone number');
-      return;
-    }
+  const skinTypeOptions = [
+    { id: "dry", label: "Dry" },
+    { id: "oily", label: "Oily" },
+    { id: "combination", label: "Combination" },
+    { id: "normal", label: "Normal" },
+    { id: "sensitive", label: "Sensitive" }
+  ];
 
-    if (!patientInfo.phone.startsWith('254') || patientInfo.phone.length !== 12) {
-      alert('Please enter a valid Kenyan phone number (format: 254XXXXXXXXX)');
-      return;
-    }
+  const concernOptions = [
+    { id: "darkSpots", label: "Dark Spots & Hyperpigmentation" },
+    { id: "acne", label: "Acne, Pimples & Breakouts" },
+    { id: "dryness", label: "Dryness & Flaking" },
+    { id: "oiliness", label: "Excess Oil & Enlarged Pores" },
+    { id: "aging", label: "Fine Lines & Uneven Texture" },
+    { id: "redness", label: "Sensitivity & Barrier Damage" }
+  ];
 
-    if (!patientInfo.email.includes('@') || !patientInfo.email.includes('.')) {
-      alert('Please enter a valid email address');
-      return;
-    }
-
-    setIsSubmitting(true);
-    setSubmitError(null);
-
-    try {
-      // Prepare data for backend
-      const submissionData = {
-        patient: patientInfo,
-        analysis: {
-          result: scanResult,
-          image: previewUrl,
-          location: formData.skin_illness_location,
-          symptoms: {
-            duration: formData.symptoms_duration,
-            details: formData.symptoms_details,
-            change: formData.symptoms_change_over_time
-          }
-        },
-        timestamp: new Date().toISOString()
+  const toggleConcern = (id) => {
+    setFormData((prev) => {
+      const exists = prev.concerns.includes(id);
+      if (exists && prev.concerns.length === 1) return prev;
+      return {
+        ...prev,
+        concerns: exists
+          ? prev.concerns.filter((c) => c !== id)
+          : [...prev.concerns, id]
       };
-
-      // Replace this with your actual backend endpoint
-      // const response = await userRequest.post("/clinic/patients", submissionData);
-      
-      // Simulate backend submission (replace with actual API call)
-      await new Promise(resolve => setTimeout(resolve, 1500));
-      console.log('Submitting to backend:', submissionData);
-      
-      setSubmitSuccess(true);
-      setAiAnalysisStatus("Patient information submitted successfully!");
-      
-      // Auto-hide success message after 5 seconds
-      setTimeout(() => {
-        setSubmitSuccess(false);
-      }, 5000);
-      
-    } catch (error) {
-      console.error('Submission error:', error);
-      setSubmitError(error.response?.data?.message || error.message || 'Submission failed. Please try again.');
-      setAiAnalysisStatus("Submission failed. Please try again.");
-    } finally {
-      setIsSubmitting(false);
-    }
+    });
   };
 
-  // Download PDF with results and image
-  const downloadPDF = async () => {
-    if (!scanResult || !selectedImage) return;
-    
-    try {
-      setAiAnalysisStatus("Generating PDF...");
-      
-      const pdf = new jsPDF('p', 'mm', 'a4');
-      const pageWidth = pdf.internal.pageSize.getWidth();
-      const pageHeight = pdf.internal.pageSize.getHeight();
-      const margin = 15;
-      let yPos = margin;
-      
-      const checkPageBreak = (needed) => {
-        if (yPos + needed > pageHeight - margin) {
-          pdf.addPage();
-          yPos = margin;
-          return true;
-        }
-        return false;
-      };
-      
-      // Title
-      pdf.setFontSize(20);
-      pdf.setTextColor(2, 48, 32);
-      pdf.setFont('helvetica', 'bold');
-      pdf.text('Dubois Skin Clinic', pageWidth / 2, yPos, { align: 'center' });
-      yPos += 10;
-      
-      pdf.setFontSize(12);
-      pdf.setTextColor(212, 175, 55);
-      pdf.setFont('helvetica', 'normal');
-      pdf.text('AI Dermatological Analysis Report', pageWidth / 2, yPos, { align: 'center' });
-      yPos += 10;
-      
-      pdf.setDrawColor(212, 175, 55);
-      pdf.setLineWidth(0.5);
-      pdf.line(margin, yPos, pageWidth - margin, yPos);
-      yPos += 8;
-      
-      pdf.setFontSize(10);
-      pdf.setTextColor(100, 100, 100);
-      pdf.text(`Report Date: ${new Date().toLocaleString()}`, margin, yPos);
-      yPos += 8;
-      
-      // Image
-      if (previewUrl) {
-        try {
-          const img = new Image();
-          img.crossOrigin = 'anonymous';
-          img.src = previewUrl;
-          
-          await new Promise((resolve) => {
-            img.onload = resolve;
-            img.onerror = resolve;
-          });
-          
-          if (img.complete && img.naturalWidth > 0) {
-            const imgWidth = pageWidth - (margin * 2);
-            const imgHeight = (img.naturalHeight / img.naturalWidth) * imgWidth;
-            const maxImgHeight = 100;
-            
-            let finalImgHeight = imgHeight;
-            if (imgHeight > maxImgHeight) {
-              finalImgHeight = maxImgHeight;
-            }
-            
-            checkPageBreak(finalImgHeight + 8);
-            
-            const canvas = document.createElement('canvas');
-            canvas.width = img.naturalWidth;
-            canvas.height = img.naturalHeight;
-            const ctx = canvas.getContext('2d');
-            ctx.drawImage(img, 0, 0);
-            const imgData = canvas.toDataURL('image/jpeg', 0.8);
-            
-            pdf.addImage(imgData, 'JPEG', margin, yPos, imgWidth, finalImgHeight);
-            yPos += finalImgHeight + 8;
-          }
-        } catch (err) {
-          console.error('Image loading error:', err);
-        }
-      }
-      
-      // Prediction Result
-      checkPageBreak(15);
-      pdf.setFontSize(14);
-      pdf.setTextColor(2, 48, 32);
-      pdf.setFont('helvetica', 'bold');
-      pdf.text('Prediction Result', margin, yPos);
-      yPos += 8;
-      
-      const result = scanResult.result || scanResult.prediction || scanResult.classification || 'No prediction';
-      const confidence = scanResult.confidence || 0;
-      
-      pdf.setFontSize(18);
-      pdf.setTextColor(212, 175, 55);
-      pdf.setFont('helvetica', 'bold');
-      pdf.text(result, margin, yPos);
-      yPos += 8;
-      
-      if (confidence) {
-        pdf.setFontSize(12);
-        pdf.setTextColor(100, 100, 100);
-        pdf.setFont('helvetica', 'normal');
-        yPos += 6;
-      }
-      
-      // Summary
-      if (scanResult.summary) {
-        checkPageBreak(15);
-        pdf.setFontSize(12);
-        pdf.setTextColor(2, 48, 32);
-        pdf.setFont('helvetica', 'bold');
-        pdf.text('Summary', margin, yPos);
-        yPos += 6;
-        
-        pdf.setFontSize(10);
-        pdf.setTextColor(60, 60, 60);
-        pdf.setFont('helvetica', 'normal');
-        
-        const summaryLines = pdf.splitTextToSize(scanResult.summary, pageWidth - (margin * 2));
-        checkPageBreak(summaryLines.length * 5 + 10);
-        pdf.text(summaryLines, margin, yPos);
-        yPos += summaryLines.length * 5 + 6;
-      }
-      
-      // Patient Information (if provided)
-      const hasPatientInfo = patientInfo.name || patientInfo.email || patientInfo.phone;
-      if (hasPatientInfo) {
-        checkPageBreak(15);
-        pdf.setFontSize(12);
-        pdf.setTextColor(2, 48, 32);
-        pdf.setFont('helvetica', 'bold');
-        pdf.text('Patient Information', margin, yPos);
-        yPos += 6;
-        
-        pdf.setFontSize(10);
-        pdf.setTextColor(60, 60, 60);
-        pdf.setFont('helvetica', 'normal');
-        
-        if (patientInfo.name) {
-          pdf.text(`Name: ${patientInfo.name}`, margin, yPos);
-          yPos += 5;
-        }
-        if (patientInfo.email) {
-          pdf.text(`Email: ${patientInfo.email}`, margin, yPos);
-          yPos += 5;
-        }
-        if (patientInfo.phone) {
-          pdf.text(`Phone: ${patientInfo.phone}`, margin, yPos);
-          yPos += 5;
-        }
-        if (patientInfo.age) {
-          pdf.text(`Age: ${patientInfo.age}`, margin, yPos);
-          yPos += 5;
-        }
-        if (patientInfo.gender) {
-          pdf.text(`Gender: ${patientInfo.gender}`, margin, yPos);
-          yPos += 5;
-        }
-        yPos += 2;
-      }
-      
-      // Body Location
-      if (formData.skin_illness_location) {
-        checkPageBreak(10);
-        pdf.setFontSize(10);
-        pdf.setTextColor(100, 100, 100);
-        pdf.setFont('helvetica', 'normal');
-        pdf.text(`Body Location: ${formData.skin_illness_location}`, margin, yPos);
-        yPos += 6;
-      }
-      
-      if (formData.symptoms_duration) {
-        pdf.text(`Symptoms Duration: ${formData.symptoms_duration}`, margin, yPos);
-        yPos += 6;
-      }
-      
-      if (formData.symptoms_change_over_time) {
-        pdf.text(`Symptoms Change: ${formData.symptoms_change_over_time}`, margin, yPos);
-        yPos += 6;
-      }
-      
-      // Footer
-      checkPageBreak(15);
-      pdf.setFontSize(8);
-      pdf.setTextColor(150, 150, 150);
-      pdf.setFont('helvetica', 'italic');
-      const footerText = '';
-      const footerLines = pdf.splitTextToSize(footerText, pageWidth - (margin * 2));
-      pdf.text(footerLines, margin, pageHeight - margin - (footerLines.length * 3));
-      
-      const fileName = `Skin_Analysis_${new Date().toISOString().slice(0, 10)}.pdf`;
-      pdf.save(fileName);
-      
-      setAiAnalysisStatus("PDF downloaded successfully!");
-      
-    } catch (error) {
-      console.error('PDF generation error:', error);
-      alert('Failed to generate PDF. Please try again.');
-      setAiAnalysisStatus("Error generating PDF");
+  // Store raw File objects alongside preview URLs
+  const handlePhotoUpload = (e) => {
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0) return;
+
+    if (photos.length + files.length > 3) {
+      toast.error("You can upload a maximum of 3 clear photos.");
+      return;
     }
+
+    files.forEach((file) => {
+      if (!file.type.startsWith("image/")) {
+        toast.error(`${file.name} is not a valid image file.`);
+        return;
+      }
+      if (file.size > 10 * 1024 * 1024) {
+        toast.error(`${file.name} exceeds 10MB. Please choose a smaller photo.`);
+        return;
+      }
+
+      setPhotos((prev) => [
+        ...prev,
+        {
+          name: file.name,
+          file,
+          preview: URL.createObjectURL(file)
+        }
+      ]);
+    });
+
+    e.target.value = "";
   };
 
-  // Render results
-  const renderResults = () => {
-    if (!scanResult) return null;
-    
-    const result = scanResult.result || scanResult.prediction || scanResult.classification || 'No prediction';
-    const confidence = scanResult.confidence || 0;
-    const summary = scanResult.summary || '';
-    const discordant = scanResult.discordant || false;
-    
-    return (
-      <div ref={resultsRef} className="space-y-6">
-        <div className="text-center">
-          <h3 className="text-sm font-black tracking-widest text-[#D4AF37] uppercase mb-2">Analysis Results</h3>
-          <div className="w-12 h-0.5 bg-[#D4AF37] mx-auto"></div>
-        </div>
-        
-        <div className="bg-gradient-to-r from-[#023020] to-[#05402a] text-white p-6 rounded-sm shadow-lg">
-          <div className="flex items-start justify-between">
-            <div>
-              <p className="text-[10px] font-bold tracking-widest text-[#D4AF37] uppercase">Prediction</p>
-              <h2 className="text-3xl md:text-4xl font-serif mt-2">{result}</h2>
-            </div>
-            <div className="text-right">
-              <p className="text-[10px] font-bold tracking-widest text-[#D4AF37] uppercase">Confidence</p>
-              <p className="text-3xl md:text-4xl font-bold text-[#D4AF37]">{confidence}%</p>
-            </div>
-          </div>
-          
-          {discordant && (
-            <div className="mt-3 bg-yellow-500/20 border border-yellow-500/50 p-2 rounded-sm">
-              <p className="text-xs text-yellow-200">⚠️ Discordant result - Please consult a healthcare provider</p>
-            </div>
-          )}
-        </div>
-        
-        {summary && (
-          <div className="bg-[#fcfaf7] border border-[#023020]/10 p-6 rounded-sm">
-            <div className="flex items-start gap-3">
-              <FaRegClipboard className="text-[#D4AF37] text-xl mt-0.5 flex-shrink-0" />
-              <div>
-                <h4 className="text-[10px] font-black tracking-widest text-[#023020] uppercase mb-2">Clinical Summary</h4>
-                <p className="text-sm text-gray-700 leading-relaxed whitespace-pre-wrap">
-                  {summary}
-                </p>
-              </div>
-            </div>
-          </div>
-        )}
-        
-        <div className="grid md:grid-cols-2 gap-4">
-          {formData.skin_illness_location && (
-            <div className="bg-white border border-[#023020]/10 p-4 rounded-sm">
-              <p className="text-[8px] font-black tracking-widest text-[#023020]/50 uppercase">Body Location</p>
-              <p className="text-sm font-serif text-[#023020] mt-1 capitalize">
-                {formData.skin_illness_location}
-              </p>
-            </div>
-          )}
-          
-          {formData.symptoms_duration && (
-            <div className="bg-white border border-[#023020]/10 p-4 rounded-sm">
-              <p className="text-[8px] font-black tracking-widest text-[#023020]/50 uppercase">Symptoms Duration</p>
-              <p className="text-sm font-serif text-[#023020] mt-1">
-                {formData.symptoms_duration}
-              </p>
-            </div>
-          )}
-          
-          {formData.symptoms_change_over_time && (
-            <div className="bg-white border border-[#023020]/10 p-4 rounded-sm">
-              <p className="text-[8px] font-black tracking-widest text-[#023020]/50 uppercase">Change Over Time</p>
-              <p className="text-sm font-serif text-[#023020] mt-1">
-                {formData.symptoms_change_over_time}
-              </p>
-            </div>
-          )}
-          
-          {formData.symptoms_details && (
-            <div className="bg-white border border-[#023020]/10 p-4 rounded-sm">
-              <p className="text-[8px] font-black tracking-widest text-[#023020]/50 uppercase">Additional Details</p>
-              <p className="text-sm font-serif text-[#023020] mt-1">
-                {formData.symptoms_details}
-              </p>
-            </div>
-          )}
-        </div>
-        
-        {/* Actions */}
-        <div className="flex flex-wrap gap-3 pt-4 border-t border-[#023020]/10">
-          <button
-            onClick={downloadPDF}
-            className="flex-1 min-w-[140px] bg-[#D4AF37] text-[#023020] py-3 px-4 font-bold text-[10px] tracking-widest uppercase hover:bg-[#c5a032] transition-all shadow-md flex items-center justify-center gap-2"
-          >
-            <FaFilePdf /> Download PDF
-          </button>
-          <button
-            onClick={() => {
-              const dataStr = JSON.stringify(scanResult, null, 2);
-              const dataUri = 'data:application/json;charset=utf-8,'+ encodeURIComponent(dataStr);
-              const linkElement = document.createElement('a');
-              linkElement.setAttribute('href', dataUri);
-              linkElement.setAttribute('download', `skin_analysis_${Date.now()}.json`);
-              linkElement.click();
-            }}
-            className="flex-1 min-w-[140px] border border-[#023020]/20 text-[#023020] py-3 px-4 font-bold text-[10px] tracking-widest uppercase hover:bg-gray-50 transition-all flex items-center justify-center gap-2"
-          >
-            <FaDownload /> Download JSON
-          </button>
-          <button
-            onClick={resetAnalysis}
-            className="flex-1 min-w-[140px] bg-[#023020] text-[#D4AF37] py-3 px-4 font-bold text-[10px] tracking-widest uppercase hover:bg-[#05402a] transition-all shadow-md flex items-center justify-center gap-2"
-          >
-            <FaArrowRight /> New Analysis
-          </button>
-        </div>
-      </div>
+  const removePhoto = (index) => {
+    setPhotos((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  // Upload a single image file directly to Cloudinary
+  const uploadToCloudinary = async (file) => {
+    const data = new FormData();
+    data.append("file", file);
+    data.append("upload_preset", CLOUDINARY_UPLOAD_PRESET);
+
+    const res = await fetch(
+      `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/image/upload`,
+      {
+        method: "POST",
+        body: data
+      }
     );
+
+    const json = await res.json();
+    if (!res.ok || !json.secure_url) {
+      throw new Error(json.error?.message || "Cloudinary photo upload failed.");
+    }
+    return json.secure_url;
   };
 
-  // Check if we're in the "waiting for results" state
-  const isWaitingForResults = isLoading || (aiAnalysisComplete && !showResults);
+  // Launch Pesapal KES 350 payment for an already-created /clinic request
+  const initiatePesapalPayment = async (referenceId, formattedPhone) => {
+    const paymentData = {
+      email: formData.email.trim(),
+      reference: referenceId,
+      phone: formattedPhone,
+      first_name: formData.name.trim().split(" ")[0],
+      last_name: formData.name.trim().split(" ").slice(1).join(" ") || "Client",
+      amount: ASSESSMENT_FEE_KES,
+      description: `Dubois Beauty Skin Photo Assessment - ${formData.name.trim()}`
+    };
+
+    const paymentResponse = await paymentRequest.post("/payment", paymentData);
+    if (paymentResponse.data) {
+      setPaymentUrl(paymentResponse.data);
+      setShowPaymentIframe(true);
+      setIsIframeLoading(true);
+    } else {
+      toast.info("Assessment saved! You can complete the KES 350 payment anytime below.");
+    }
+  };
+
+  // 1. Upload photos to Cloudinary -> 2. Create request on /clinic -> 3. Ask for KES 350 payment
+  const handlePayAndSubmitAssessment = async (e) => {
+    e.preventDefault();
+
+    const phoneValidation = validatePhoneNumber(formData.phone);
+    if (!phoneValidation.isValid) {
+      setPhoneError(phoneValidation.message);
+      toast.error(phoneValidation.message);
+      return;
+    }
+
+    if (!formData.name.trim() || !formData.email.trim()) {
+      toast.error("Please enter your full name and email address.");
+      return;
+    }
+
+    if (photos.length === 0) {
+      toast.error("Please upload at least 1 clear photo of your skin.");
+      return;
+    }
+
+    setIsProcessing(true);
+
+    try {
+      const formattedPhone = phoneValidation.formatted;
+
+      // Step 1: Upload photos to Cloudinary
+      setStatusText(`Uploading ${photos.length} photo(s)...`);
+      const cloudinaryUrls = await Promise.all(
+        photos.map((item) => uploadToCloudinary(item.file))
+      );
+      setUploadedUrls(cloudinaryUrls);
+
+      // Step 2: Create request on existing /clinic endpoint (never blocked by payment)
+      setStatusText("Submitting your skin assessment request...");
+      const clinicPayload = {
+        userId: currentUser?._id || "",
+        name: formData.name.trim(),
+        email: formData.email.trim(),
+        phone: formattedPhone,
+        skinType: formData.skinType,
+        concerns: formData.concerns,
+        notes: formData.notes.trim(),
+        photos: cloudinaryUrls,
+        images: cloudinaryUrls, // included in case /clinic schema expects `images` or `photos`
+        fee: ASSESSMENT_FEE_KES
+      };
+
+      const clinicRes = await userRequest.post("/clinic", clinicPayload);
+      const referenceId =
+        clinicRes.data?._id ||
+        clinicRes.data?.data?._id ||
+        `CL-${Date.now()}`;
+
+      setCurrentReferenceId(referenceId);
+      setSubmissionComplete(true);
+      toast.success("Skin assessment request submitted! Opening KES 350 payment...");
+
+      // Step 3: Ask for payment via Pesapal (wrapped so payment errors never block the submitted request)
+      try {
+        setStatusText("Opening Pesapal payment...");
+        await initiatePesapalPayment(referenceId, formattedPhone);
+      } catch (payError) {
+        console.error("Pesapal launch warning:", payError);
+        toast.info("Your photos were submitted! Tap 'Pay KES 350 Now' to complete payment.");
+      }
+    } catch (error) {
+      console.error("Skin assessment submission error:", error);
+      toast.error(
+        error.response?.data?.message ||
+          error.message ||
+          "Could not submit your skin assessment. Please try again."
+      );
+    } finally {
+      setIsProcessing(false);
+      setStatusText("");
+    }
+  };
 
   return (
-    <div className="min-h-screen bg-white relative overflow-hidden py-12 sm:py-24 px-4 sm:px-6 lg:px-8">
-      <div className="absolute inset-0 opacity-[0.03] pointer-events-none bg-[url('https://www.transparenttextures.com/patterns/white-diamond.png')]" />
-      
-      <div className="max-w-6xl mx-auto relative z-10">
-        
-        {/* Header */}
-        <div className="text-center mb-12">
-          <h4 className="text-[#D4AF37] font-bold tracking-[0.4em] text-[10px] uppercase mb-4">AI Diagnostic Suite</h4>
-          <h1 className="text-3xl md:text-5xl font-serif font-bold text-[#023020] mb-4">
-            The Dubois <span className="italic text-[#D4AF37]">Skin Clinic</span>
-          </h1>
-          <div className="w-24 h-[1px] bg-[#D4AF37] mx-auto mb-4 opacity-40" />
-          
-          <div className="inline-block bg-[#023020] text-[#D4AF37] px-5 py-2 rounded-sm border border-[#D4AF37]/30 shadow-lg">
-            <span className="text-[9px] font-bold tracking-[0.2em] uppercase flex items-center justify-center">
-              <FaShieldAlt className="mr-2" />
-              AI-Powered Dermatological Analysis
-            </span>
+    <div className="min-h-screen bg-[#FAF9F6] pt-28 pb-20 px-4 sm:px-6 lg:px-8">
+      <ToastContainer position="top-right" autoClose={3500} theme="light" />
+
+      {/* PESAPAL PAYMENT IFRAME MODAL */}
+      {showPaymentIframe && (
+        <div className="fixed inset-0 flex items-center justify-center z-50 p-4 bg-[#023020]/60 backdrop-blur-md">
+          <div className="bg-white rounded-sm shadow-2xl w-full max-w-4xl h-[85vh] flex flex-col border-2 border-[#D4AF37] overflow-hidden">
+            <div className="flex items-center justify-between p-5 border-b border-[#023020]/10 bg-[#023020] text-white">
+              <h3 className="text-xs font-bold text-[#D4AF37] uppercase tracking-widest flex items-center gap-2">
+                <span className="w-2 h-2 rounded-full bg-[#D4AF37] animate-ping" />
+                Complete Assessment Fee — KES {ASSESSMENT_FEE_KES}
+              </h3>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowPaymentIframe(false);
+                  setPaymentUrl("");
+                  setIsIframeLoading(true);
+                }}
+                className="text-white/70 hover:text-[#D4AF37] p-1.5"
+              >
+                <FaTimes className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="flex-1 p-3 bg-[#FAF9F6] relative">
+              {isIframeLoading && (
+                <div className="absolute inset-0 flex items-center justify-center bg-white/95 z-10">
+                  <div className="text-center">
+                    <FaSpinner className="animate-spin text-[#023020] text-4xl mb-3 mx-auto" />
+                    <p className="text-xs uppercase tracking-widest text-[#023020]/60 font-bold">
+                      Connecting to M-Pesa / Card Gateway...
+                    </p>
+                  </div>
+                </div>
+              )}
+              <iframe
+                src={paymentUrl}
+                className="w-full h-full rounded-sm bg-white shadow-sm border border-[#023020]/10"
+                title="Pesapal Skin Assessment Payment"
+                sandbox="allow-scripts allow-forms allow-same-origin allow-popups"
+                onLoad={() => setIsIframeLoading(false)}
+                style={{ display: isIframeLoading ? "none" : "block" }}
+              />
+            </div>
           </div>
         </div>
+      )}
 
-        {/* Main Grid */}
-        <div className="grid lg:grid-cols-3 gap-6">
-          
-          {/* Left Column - Main Analysis */}
-          <div className="lg:col-span-2">
-            <div className="bg-white border border-[#023020]/10 p-6 md:p-8 shadow-xl rounded-sm">
-              
-              {/* Upload Section */}
-              <div className="text-center mb-6">
-                <div className="flex items-center justify-center mb-4">
-                  <div className="relative">
-                    <FaCamera className="text-[#023020] text-3xl" />
-                    <div className={`absolute -top-1 -right-1 w-2 h-2 rounded-full ${isLoading ? 'bg-yellow-500 animate-pulse' : 'bg-[#D4AF37]'}`}></div>
-                  </div>
-                </div>
-                <h2 className="text-xl md:text-2xl font-serif text-[#023020] mb-2">
-                  {showResults ? 'Analysis Complete' : 'Upload Clinical Image'}
-                </h2>
-                {!showResults && !isWaitingForResults && (
-                  <p className="text-gray-500 text-sm max-w-md mx-auto leading-relaxed">
-                    Upload a clinical image for AI dermatological analysis
-                  </p>
-                )}
-                {isWaitingForResults && (
-                  <p className="text-[#D4AF37] text-sm max-w-md mx-auto leading-relaxed">
-                    ⏳ Analyzing your image... Results coming soon!
-                  </p>
-                )}
-              </div>
+      <div className="max-w-5xl mx-auto space-y-10">
+        
+        {/* Page Header */}
+        <div className="text-center">
+          <span className="text-[#D4AF37] text-xs font-bold tracking-[0.25em] uppercase block mb-2">
+            Dubois Beauty Skin Clinic
+          </span>
+          <h1 className="text-3xl md:text-5xl font-serif font-bold text-[#023020] mb-3">
+            Personal Skin Photo Assessment
+          </h1>
+          <p className="text-sm md:text-base text-[#023020]/70 max-w-2xl mx-auto">
+            Upload up to 3 clear photos of your skin in natural daylight. Our skincare specialist will review your photos and send your custom diagnosis & product prescription via WhatsApp and Email.
+          </p>
+        </div>
 
-              {/* Image Preview */}
-              {previewUrl && !showResults && (
-                <div className="mb-6">
-                  <div className="relative max-w-xs mx-auto">
-                    <img 
-                      src={previewUrl} 
-                      alt="Clinical image" 
-                      className="w-full h-auto border border-[#023020]/10 rounded-sm"
-                    />
-                    {!isLoading && !aiAnalysisComplete && (
-                      <button
-                        onClick={removeImage}
-                        className="absolute -top-2 -right-2 bg-[#023020] text-[#D4AF37] rounded-full w-6 h-6 flex items-center justify-center text-sm shadow-md border border-[#D4AF37]/20 hover:bg-[#05402a] transition-all"
-                      >
-                        ×
-                      </button>
-                    )}
-                  </div>
-                </div>
-              )}
+        {/* Free Timetable vs Paid Photo Assessment Comparison Strip */}
+        <div className="bg-[#023020] text-white rounded-sm p-5 md:p-6 border-b-4 border-[#D4AF37] shadow-lg flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+          <div>
+            <span className="text-[#D4AF37] text-[10px] font-bold uppercase tracking-[0.2em] block mb-1">
+              Want a Free Instant Chart Instead?
+            </span>
+            <p className="text-xs md:text-sm text-white/85">
+              Our automated <strong>7-Day Skincare Timetable</strong> is <strong>100% Free</strong>. The <strong>KES {ASSESSMENT_FEE_KES}</strong> fee below is only for a personal human review of your uploaded skin photos.
+            </p>
+          </div>
+          <Link
+            to="/skincare-timetable"
+            className="shrink-0 inline-flex items-center gap-2 px-5 py-3 bg-white/10 border border-[#D4AF37] text-[#D4AF37] rounded-sm text-xs font-bold uppercase tracking-wider hover:bg-[#D4AF37] hover:text-[#023020] transition-colors"
+          >
+            <FaCalendarAlt />
+            <span>Use Free Timetable</span>
+          </Link>
+        </div>
 
-              {/* Results Display */}
-              {showResults && scanResult && renderResults()}
+        {submissionComplete ? (
+          /* SUBMITTED ASSESSMENT VIEW (WITH PAY NOW BUTTON IF NOT YET PAID) */
+          <div className="bg-white rounded-sm shadow-xl border-2 border-[#D4AF37] p-8 md:p-12 text-center space-y-6">
+            <div className="w-16 h-16 bg-[#023020] text-[#D4AF37] rounded-full flex items-center justify-center mx-auto shadow-lg">
+              <FaCheckCircle className="text-3xl" />
+            </div>
 
-              {/* Form Fields - Only show when not showing results */}
-              {!showResults && !isWaitingForResults && (
-                <div className="space-y-4 mb-6">
-                  <div>
-                    <label className="block text-[9px] font-black tracking-widest text-[#023020]/50 uppercase mb-2">
-                      Skin Illness Location <span className="text-red-500">*</span>
-                    </label>
-                    <select
-                      name="skin_illness_location"
-                      value={formData.skin_illness_location}
-                      onChange={handleInputChange}
-                      className="w-full border border-[#023020]/10 p-3 text-sm bg-transparent focus:outline-none focus:border-[#D4AF37] transition-all"
-                      disabled={isLoading}
-                    >
-                      {bodyLocations.map(location => (
-                        <option key={location} value={location}>
-                          {location.charAt(0).toUpperCase() + location.slice(1)}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
+            <div>
+              <span className="text-[#D4AF37] text-xs font-bold uppercase tracking-[0.25em] block mb-1">
+                {paymentPaid
+                  ? `KES ${ASSESSMENT_FEE_KES} Payment Verified`
+                  : "Assessment Request Submitted"}
+              </span>
+              <h2 className="text-3xl font-serif font-bold text-[#023020]">
+                Photos Received, {formData.name}!
+              </h2>
+              <p className="text-sm text-[#023020]/75 max-w-lg mx-auto mt-2 leading-relaxed">
+                {paymentPaid
+                  ? `Thank you for completing your KES ${ASSESSMENT_FEE_KES} payment. Our skincare specialist will send your results to ${formData.phone} (WhatsApp) and ${formData.email} within 24 hours.`
+                  : `Your skin assessment request (Ref: ${currentReferenceId}) has been received. Complete your KES ${ASSESSMENT_FEE_KES} fee below to finalize specialist review.`}
+              </p>
+            </div>
 
-                  <div>
-                    <label className="block text-[9px] font-black tracking-widest text-[#023020]/50 uppercase mb-2">
-                      Symptoms Duration
-                    </label>
-                    <select
-                      name="symptoms_duration"
-                      value={formData.symptoms_duration}
-                      onChange={handleInputChange}
-                      className="w-full border border-[#023020]/10 p-3 text-sm bg-transparent focus:outline-none focus:border-[#D4AF37] transition-all"
-                      disabled={isLoading}
-                    >
-                      <option value="">Select duration...</option>
-                      {durationOptions.map(duration => (
-                        <option key={duration} value={duration}>
-                          {duration}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block text-[9px] font-black tracking-widest text-[#023020]/50 uppercase mb-2">
-                      Symptoms Change Over Time
-                    </label>
-                    <select
-                      name="symptoms_change_over_time"
-                      value={formData.symptoms_change_over_time}
-                      onChange={handleInputChange}
-                      className="w-full border border-[#023020]/10 p-3 text-sm bg-transparent focus:outline-none focus:border-[#D4AF37] transition-all"
-                      disabled={isLoading}
-                    >
-                      <option value="">Select change...</option>
-                      {changeOptions.map(change => (
-                        <option key={change} value={change}>
-                          {change}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block text-[9px] font-black tracking-widest text-[#023020]/50 uppercase mb-2">
-                      Symptoms Details (Optional)
-                    </label>
-                    <textarea
-                      name="symptoms_details"
-                      value={formData.symptoms_details}
-                      onChange={handleInputChange}
-                      rows={2}
-                      className="w-full border border-[#023020]/10 p-3 text-sm bg-transparent focus:outline-none focus:border-[#D4AF37] transition-all placeholder:text-gray-300"
-                      placeholder="Describe any additional symptoms (e.g., itching, bleeding, pain, etc.)"
-                      disabled={isLoading}
-                    />
-                  </div>
-                </div>
-              )}
-
-              {/* Upload Button */}
-              {!showResults && !isWaitingForResults && (
-                <div className="border-2 border-dashed border-[#D4AF37]/30 rounded-sm p-6 mb-6 bg-[#fcfaf7]/50">
-                  <button
-                    onClick={() => fileInputRef.current?.click()}
-                    disabled={isLoading || !!selectedImage}
-                    className="w-full bg-[#023020] text-[#D4AF37] py-3 px-6 font-bold text-[10px] tracking-[0.3em] uppercase hover:bg-[#05402a] transition-all disabled:opacity-30 disabled:cursor-not-allowed shadow-md flex items-center justify-center group"
-                  >
-                    <FaUpload className="mr-3 text-xs" />
-                    {selectedImage ? 'Image Uploaded ✓' : 'Select Image for Analysis'}
-                  </button>
-
-                  <input 
-                    type="file" 
-                    ref={fileInputRef} 
-                    onChange={handleImageChange} 
-                    accept="image/*" 
-                    className="hidden" 
-                    disabled={isLoading || !!selectedImage}
-                  />
-                  <p className="text-[8px] text-[#023020]/40 font-bold uppercase tracking-widest text-center mt-3">
-                    JPG, PNG • Max 10MB • Single image
-                  </p>
-                </div>
-              )}
-
-              {/* Status */}
-              {aiAnalysisStatus && (
-                <div className={`mb-6 p-3 border rounded-sm flex items-center ${
-                  aiAnalysisComplete && !isLoading ? 'bg-green-50 border-green-200' : 
-                  aiAnalysisStatus.includes('Error') ? 'bg-red-50 border-red-200' :
-                  'bg-[#023020]/5 border-[#D4AF37]/20'
-                }`}>
-                  {isLoading && <div className="animate-spin rounded-full h-3 w-3 border-2 border-[#D4AF37] border-t-transparent mr-3"></div>}
-                  {aiAnalysisComplete && !isLoading && <FaCheckCircle className="text-green-500 mr-3" />}
-                  {aiAnalysisStatus.includes('Error') && <FaExclamationTriangle className="text-red-500 mr-3" />}
-                  <span className={`text-[10px] font-mono ${
-                    aiAnalysisComplete && !isLoading ? 'text-green-700' : 
-                    aiAnalysisStatus.includes('Error') ? 'text-red-700' :
-                    'text-[#023020]'
-                  }`}>
-                    {aiAnalysisStatus}
-                  </span>
-                </div>
-              )}
-
-              {/* Analyze Button */}
-              {!showResults && !isWaitingForResults && (
+            <div className="flex flex-wrap justify-center gap-3 pt-2">
+              {!paymentPaid && (
                 <button
-                  onClick={scanImageWithAI}
-                  disabled={!selectedImage || isLoading}
-                  className="w-full bg-[#D4AF37] text-[#023020] py-3 px-6 font-bold text-[10px] tracking-[0.3em] uppercase hover:bg-[#c5a032] transition-all disabled:opacity-30 disabled:cursor-not-allowed shadow-md flex items-center justify-center gap-3"
+                  type="button"
+                  onClick={() =>
+                    initiatePesapalPayment(
+                      currentReferenceId,
+                      formatKenyanPhone(formData.phone)
+                    )
+                  }
+                  className="inline-flex items-center gap-2 px-6 py-3.5 bg-[#D4AF37] text-[#023020] rounded-sm text-xs font-extrabold uppercase tracking-wider hover:bg-[#c49f2c] transition-colors shadow"
                 >
-                  {isLoading ? (
-                    <>
-                      <FaSpinner className="animate-spin" />
-                      Analyzing...
-                    </>
-                  ) : (
-                    <>
-                      <FaShieldAlt />
-                      Run AI Analysis
-                    </>
-                  )}
+                  <FaCreditCard size={14} />
+                  <span>Pay KES {ASSESSMENT_FEE_KES} Now</span>
                 </button>
               )}
 
-              {/* Analysis Progress Indicator */}
-              {isLoading && (
-                <div className="mt-4 p-4 bg-[#023020]/5 border border-[#D4AF37]/20 rounded-sm">
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-xs text-[#023020] font-bold">Analyzing your image...</span>
-                    <span className="text-xs text-[#D4AF37]">Processing</span>
-                  </div>
-                  <div className="w-full bg-gray-200 rounded-full h-1.5">
-                    <div className="bg-[#D4AF37] h-1.5 rounded-full animate-pulse" style={{ width: '60%' }}></div>
-                  </div>
-                  <p className="text-[9px] text-gray-400 mt-2 font-mono">
-                    This may take a few moments
-                  </p>
-                </div>
-              )}
+              <a
+                href={`https://wa.me/254727632051?text=${encodeURIComponent(
+                  `Hi Dubois Beauty! I submitted my Skin Photo Assessment (Ref: ${currentReferenceId}).\nName: ${formData.name}\nSkin Type: ${formData.skinType}\nConcerns: ${formData.concerns.join(", ")}\nPhotos:\n${uploadedUrls.join("\n")}`
+                )}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 px-6 py-3.5 bg-emerald-700 text-white rounded-sm text-xs font-bold uppercase tracking-wider hover:bg-emerald-800 transition-colors shadow"
+              >
+                <FaWhatsapp size={15} />
+                <span>Confirm on WhatsApp</span>
+              </a>
+
+              <Link
+                to="/skincare-timetable"
+                className="inline-flex items-center gap-2 px-6 py-3.5 bg-[#023020] text-[#D4AF37] rounded-sm text-xs font-bold uppercase tracking-wider hover:bg-[#05402a] transition-colors shadow"
+              >
+                <FaCalendarAlt />
+                <span>Create Free 7-Day Timetable</span>
+              </Link>
             </div>
           </div>
-
-          {/* Right Column - Optional Patient Information */}
-          <div className="lg:col-span-1">
-            <div className="bg-white border border-[#023020]/10 p-6 shadow-xl rounded-sm sticky top-6">
-              <div className="flex items-center gap-3 mb-6">
-                <FaUser className="text-[#D4AF37] text-xl" />
-                <h3 className="text-sm font-serif text-[#023020]">Patient Information</h3>
-                <span className="ml-auto text-[8px] font-bold tracking-widest text-[#023020]/30 uppercase">Optional</span>
-              </div>
+        ) : (
+          /* PHOTO ASSESSMENT & KES 350 PAYMENT FORM */
+          <form
+            onSubmit={handlePayAndSubmitAssessment}
+            className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start"
+          >
+            {/* Left 2 Columns: Photos & Skin Details */}
+            <div className="lg:col-span-2 bg-white rounded-sm shadow-xl border border-[#023020]/10 p-6 md:p-8 space-y-7">
               
-              <p className="text-[10px] text-gray-400 mb-4 leading-relaxed">
-                Fill in your details to receive your analysis results via email. This is completely optional.
-              </p>
+              {/* Step 1: Upload Skin Photos */}
+              <div>
+                <h2 className="text-lg font-serif font-bold text-[#023020] mb-1 flex items-center gap-2">
+                  <FaCamera className="text-[#D4AF37]" /> 1. Upload Clear Skin Photos (1–3 Photos) *
+                </h2>
+                <p className="text-xs text-[#023020]/65 mb-4">
+                  Take photos in bright natural light with no makeup or filters so we can see texture and dark spots clearly.
+                </p>
 
-              <div className="space-y-3">
-                <div>
-                  <label className="block text-[8px] font-black tracking-widest text-[#023020]/50 uppercase mb-1">
-                    Full Name
-                  </label>
-                  <div className="relative">
-                    <FaRegUser className="absolute left-3 top-2.5 text-[#D4AF37] text-xs" />
+                <label className="block border-2 border-dashed border-[#023020]/25 hover:border-[#D4AF37] bg-[#FAF9F6] rounded-sm p-6 text-center cursor-pointer transition-colors">
+                  <input
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    onChange={handlePhotoUpload}
+                    className="hidden"
+                  />
+                  <FaCamera className="text-2xl text-[#D4AF37] mx-auto mb-2" />
+                  <span className="text-xs font-bold uppercase tracking-wider text-[#023020] block">
+                    Tap to Select Skin Photos (Max 3)
+                  </span>
+                  <span className="text-[11px] text-[#023020]/55 mt-1 block">
+                    JPG, PNG, or WEBP • Up to 10MB each
+                  </span>
+                </label>
+
+                {photos.length > 0 && (
+                  <div className="grid grid-cols-3 gap-3 mt-4">
+                    {photos.map((photo, idx) => (
+                      <div
+                        key={idx}
+                        className="relative h-28 rounded-sm overflow-hidden border border-[#023020]/15 group"
+                      >
+                        <img
+                          src={photo.preview}
+                          alt={`Skin upload ${idx + 1}`}
+                          className="w-full h-full object-cover"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => removePhoto(idx)}
+                          className="absolute top-1.5 right-1.5 bg-red-700 text-white p-1.5 rounded-sm text-[10px] hover:bg-red-800"
+                          title="Remove photo"
+                        >
+                          <FaTrashAlt />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Step 2: Contact Details */}
+              <div>
+                <h2 className="text-lg font-serif font-bold text-[#023020] mb-4 pb-2 border-b border-[#023020]/10">
+                  2. Where Should We Send Your Results?
+                </h2>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-[#023020] mb-1.5">
+                      Full Name *
+                    </label>
                     <input
                       type="text"
-                      name="name"
-                      value={patientInfo.name}
-                      onChange={handlePatientInfoChange}
-                      placeholder="John Doe"
-                      className="w-full border border-[#023020]/10 pl-8 pr-3 py-2 text-sm bg-transparent focus:outline-none focus:border-[#D4AF37] transition-all"
-                      disabled={isSubmitting}
+                      required
+                      value={formData.name}
+                      onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                      placeholder="e.g. Amina Hassan"
+                      className="w-full px-3.5 py-3 bg-[#FAF9F6] border border-[#023020]/20 rounded-sm text-sm text-[#023020] focus:outline-none focus:border-[#D4AF37]"
                     />
                   </div>
-                </div>
 
-                <div>
-                  <label className="block text-[8px] font-black tracking-widest text-[#023020]/50 uppercase mb-1">
-                    Email Address
-                  </label>
-                  <div className="relative">
-                    <FaEnvelope className="absolute left-3 top-2.5 text-[#D4AF37] text-xs" />
-                    <input
-                      type="email"
-                      name="email"
-                      value={patientInfo.email}
-                      onChange={handlePatientInfoChange}
-                      placeholder="john@example.com"
-                      className="w-full border border-[#023020]/10 pl-8 pr-3 py-2 text-sm bg-transparent focus:outline-none focus:border-[#D4AF37] transition-all"
-                      disabled={isSubmitting}
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-[8px] font-black tracking-widest text-[#023020]/50 uppercase mb-1">
-                    Phone Number
-                  </label>
-                  <div className="relative">
-                    <FaPhone className="absolute left-3 top-2.5 text-[#D4AF37] text-xs" />
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-[#023020] mb-1.5">
+                      WhatsApp / Phone *
+                    </label>
                     <input
                       type="tel"
-                      name="phone"
-                      value={patientInfo.phone}
+                      required
+                      value={formData.phone}
                       onChange={handlePhoneChange}
-                      placeholder="254XXXXXXXXX"
-                      className="w-full border border-[#023020]/10 pl-8 pr-3 py-2 text-sm font-mono bg-transparent focus:outline-none focus:border-[#D4AF37] transition-all"
-                      disabled={isSubmitting}
+                      placeholder="254712345678"
+                      className={`w-full px-3.5 py-3 bg-[#FAF9F6] border rounded-sm text-sm text-[#023020] focus:outline-none ${
+                        phoneError ? "border-red-400" : "border-[#023020]/20 focus:border-[#D4AF37]"
+                      }`}
                     />
+                    {phoneError && (
+                      <p className="text-[11px] text-red-600 mt-1">{phoneError}</p>
+                    )}
                   </div>
-                  <p className="text-[7px] text-gray-300 mt-1">Format: 254XXXXXXXXX</p>
-                </div>
 
-                <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-[8px] font-black tracking-widest text-[#023020]/50 uppercase mb-1">
-                      Age
+                    <label className="block text-xs font-bold uppercase tracking-wider text-[#023020] mb-1.5">
+                      Email Address *
                     </label>
-                    <div className="relative">
-                      <FaRegCalendar className="absolute left-3 top-2.5 text-[#D4AF37] text-xs" />
-                      <input
-                        type="number"
-                        name="age"
-                        value={patientInfo.age}
-                        onChange={handlePatientInfoChange}
-                        placeholder="30"
-                        className="w-full border border-[#023020]/10 pl-8 pr-3 py-2 text-sm bg-transparent focus:outline-none focus:border-[#D4AF37] transition-all"
-                        disabled={isSubmitting}
-                      />
-                    </div>
-                  </div>
-                  <div>
-                    <label className="block text-[8px] font-black tracking-widest text-[#023020]/50 uppercase mb-1">
-                      Gender
-                    </label>
-                    <select
-                      name="gender"
-                      value={patientInfo.gender}
-                      onChange={handlePatientInfoChange}
-                      className="w-full border border-[#023020]/10 p-2 text-sm bg-transparent focus:outline-none focus:border-[#D4AF37] transition-all"
-                      disabled={isSubmitting}
-                    >
-                      <option value="">Select</option>
-                      {genderOptions.map(gender => (
-                        <option key={gender} value={gender}>{gender}</option>
-                      ))}
-                    </select>
+                    <input
+                      type="email"
+                      required
+                      value={formData.email}
+                      onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                      placeholder="amina@gmail.com"
+                      className="w-full px-3.5 py-3 bg-[#FAF9F6] border border-[#023020]/20 rounded-sm text-sm text-[#023020] focus:outline-none focus:border-[#D4AF37]"
+                    />
                   </div>
                 </div>
               </div>
 
-              {/* Submit Button */}
+              {/* Step 3: Skin Type, Concerns & Notes */}
+              <div>
+                <h2 className="text-lg font-serif font-bold text-[#023020] mb-3 pb-2 border-b border-[#023020]/10">
+                  3. Select Your Skin Type, Concerns & Notes
+                </h2>
+
+                <label className="block text-xs font-bold uppercase tracking-wider text-[#023020] mb-2">
+                  Skin Type
+                </label>
+                <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 mb-5">
+                  {skinTypeOptions.map((st) => {
+                    const active = formData.skinType === st.id;
+                    return (
+                      <button
+                        type="button"
+                        key={st.id}
+                        onClick={() => setFormData({ ...formData, skinType: st.id })}
+                        className={`py-2.5 px-3 rounded-sm border text-xs font-bold uppercase tracking-wider transition-all ${
+                          active
+                            ? "bg-[#023020] border-[#023020] text-[#D4AF37]"
+                            : "bg-[#FAF9F6] border-[#023020]/15 text-[#023020] hover:border-[#D4AF37]"
+                        }`}
+                      >
+                        {st.label}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <label className="block text-xs font-bold uppercase tracking-wider text-[#023020] mb-2">
+                  Skin Concerns
+                </label>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-5">
+                  {concernOptions.map((item) => {
+                    const active = formData.concerns.includes(item.id);
+                    return (
+                      <button
+                        type="button"
+                        key={item.id}
+                        onClick={() => toggleConcern(item.id)}
+                        className={`p-3 rounded-sm border flex items-center justify-between text-left transition-all ${
+                          active
+                            ? "bg-[#023020] border-[#023020] text-[#D4AF37]"
+                            : "bg-[#FAF9F6] border-[#023020]/15 text-[#023020] hover:border-[#D4AF37]"
+                        }`}
+                      >
+                        <span className="text-xs font-bold">{item.label}</span>
+                        {active && <FaCheckCircle className="shrink-0 ml-2" />}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <label className="block text-xs font-bold uppercase tracking-wider text-[#023020] mb-1.5">
+                  Notes / Products You Currently Use (Optional)
+                </label>
+                <textarea
+                  rows={3}
+                  value={formData.notes}
+                  onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
+                  placeholder="Tell us how long you've had these concerns, any allergies, or creams you're currently using..."
+                  className="w-full px-3.5 py-3 bg-[#FAF9F6] border border-[#023020]/20 rounded-sm text-sm text-[#023020] focus:outline-none focus:border-[#D4AF37]"
+                />
+              </div>
+            </div>
+
+            {/* Right Column: KES 350 Assessment Checkout Card */}
+            <div className="bg-white rounded-sm shadow-xl border border-[#023020]/15 p-6 md:p-7 space-y-5 lg:sticky lg:top-28">
+              <div className="flex items-center gap-3 pb-4 border-b border-[#023020]/10">
+                <div className="w-11 h-11 rounded-sm bg-[#023020] text-[#D4AF37] flex items-center justify-center shrink-0">
+                  <FaUserMd className="text-lg" />
+                </div>
+                <div>
+                  <span className="text-[10px] font-bold uppercase tracking-widest text-[#D4AF37] block">
+                    Specialist Review
+                  </span>
+                  <h3 className="font-serif font-bold text-lg text-[#023020]">
+                    Assessment Summary
+                  </h3>
+                </div>
+              </div>
+
+              <ul className="space-y-2.5 text-xs text-[#023020]/80">
+                <li className="flex items-start gap-2">
+                  <FaCheckCircle className="text-emerald-700 mt-0.5 shrink-0" />
+                  <span>1-on-1 review of your uploaded skin photos</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <FaCheckCircle className="text-emerald-700 mt-0.5 shrink-0" />
+                  <span>Custom AM & PM treatment plan sent via WhatsApp & Email</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <FaCheckCircle className="text-emerald-700 mt-0.5 shrink-0" />
+                  <span>Results delivered within 24 hours</span>
+                </li>
+              </ul>
+
+              <div className="bg-[#023020] text-white p-4 rounded-sm space-y-2 text-xs">
+                <div className="flex justify-between text-white/75">
+                  <span>Photos Attached</span>
+                  <span className="font-bold text-white">{photos.length} / 3</span>
+                </div>
+                <div className="flex justify-between items-baseline pt-2 border-t border-white/15">
+                  <span className="font-bold uppercase tracking-wider text-[#D4AF37]">
+                    Assessment Fee
+                  </span>
+                  <span className="text-2xl font-bold text-white">
+                    KES {ASSESSMENT_FEE_KES}
+                  </span>
+                </div>
+              </div>
+
+              <img
+                src="https://res.cloudinary.com/dap91fhxh/image/upload/v1780758763/images_elzno3.jpg"
+                alt="Pesapal M-Pesa and Card Payment"
+                className="w-full rounded-sm border border-[#023020]/10"
+              />
+
               <button
-                onClick={submitPatientInfo}
-                disabled={isSubmitting || !aiAnalysisComplete}
-                className="w-full mt-6 bg-[#023020] text-[#D4AF37] py-3 px-4 font-bold text-[9px] tracking-[0.3em] uppercase hover:bg-[#05402a] transition-all disabled:opacity-30 disabled:cursor-not-allowed shadow-md flex items-center justify-center gap-2"
+                type="submit"
+                disabled={isProcessing || !!phoneError}
+                className="w-full bg-[#D4AF37] text-[#023020] py-4 px-5 rounded-sm font-extrabold text-xs uppercase tracking-wider hover:bg-[#c49f2c] transition-all shadow-lg flex items-center justify-center gap-2 disabled:opacity-50"
               >
-                {isSubmitting ? (
+                {isProcessing ? (
                   <>
                     <FaSpinner className="animate-spin" />
-                    Submitting...
-                  </>
-                ) : submitSuccess ? (
-                  <>
-                    <FaCheckCircle />
-                    Submitted ✓
+                    <span>{statusText || "Submitting..."}</span>
                   </>
                 ) : (
                   <>
-                    <FaClipboardCheck />
-                    {!aiAnalysisComplete ? 'Wait for Analysis' : 'Submit Information'}
+                    <FaCreditCard />
+                    <span>Submit Photos & Pay KES {ASSESSMENT_FEE_KES}</span>
                   </>
                 )}
               </button>
 
-              {/* Submit Status */}
-              {submitSuccess && (
-                <div className="mt-3 p-2 bg-green-50 border border-green-200 rounded-sm text-center">
-                  <p className="text-[10px] text-green-700">✓ Information submitted successfully!</p>
-                </div>
-              )}
-
-              {submitError && (
-                <div className="mt-3 p-2 bg-red-50 border border-red-200 rounded-sm text-center">
-                  <p className="text-[10px] text-red-700">{submitError}</p>
-                </div>
-              )}
-
-              {/* Note */}
-              <div className="mt-4 p-3 bg-[#fcfaf7] border border-[#023020]/5 rounded-sm">
-                <p className="text-[8px] text-gray-400 leading-relaxed">
-                  <FaRegClock className="inline mr-1" />
-                  Your information will only be used to send you analysis results. We respect your privacy.
-                </p>
+              <div className="text-center text-[11px] text-[#023020]/60 flex items-center justify-center gap-1.5">
+                <FaLock className="text-[#D4AF37]" />
+                <span>Secure M-Pesa & Card Checkout via Pesapal</span>
               </div>
             </div>
-          </div>
-        </div>
+          </form>
+        )}
       </div>
     </div>
   );

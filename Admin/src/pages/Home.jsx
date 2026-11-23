@@ -1,12 +1,18 @@
 import { LineChart } from "@mui/x-charts/LineChart";
 import { useState, useEffect } from "react";
+import { Link } from "react-router-dom";
 import { userRequest } from "../requestMethods";
+import { 
+  FaBox, FaShoppingBag, FaUsers, FaCalendarAlt, 
+  FaArrowUp, FaExclamationTriangle, FaArrowRight, FaSync 
+} from "react-icons/fa";
 
 const Home = () => {
   const [stats, setStats] = useState({
     totalProducts: 0,
     activeOrders: 0,
     activeUsers: 0,
+    pendingTimetables: 0,
     totalRevenue: 0,
     totalLosses: 0
   });
@@ -17,11 +23,11 @@ const Home = () => {
     revenue: []
   });
 
-  // Function to convert UTC to EAT (UTC+3)
+  // Convert UTC to EAT (UTC+3)
   const convertToEAT = (utcDateString) => {
     try {
       const date = new Date(utcDateString);
-      return new Date(date.getTime() + (3 * 60 * 60 * 1000));
+      return new Date(date.getTime() + 3 * 60 * 60 * 1000);
     } catch (error) {
       return new Date();
     }
@@ -31,236 +37,319 @@ const Home = () => {
   const formatDate = (dateString) => {
     try {
       const date = convertToEAT(dateString);
-      const day = date.getDate().toString().padStart(2, '0');
-      const month = (date.getMonth() + 1).toString().padStart(2, '0');
+      const day = date.getDate().toString().padStart(2, "0");
+      const month = (date.getMonth() + 1).toString().padStart(2, "0");
       const year = date.getFullYear();
       return `${day}/${month}/${year}`;
     } catch (error) {
-      return 'Invalid Date';
+      return "N/A";
+    }
+  };
+
+  const fetchDashboardData = async () => {
+    try {
+      setLoading(true);
+
+      const [
+        productsRes,
+        ordersRes,
+        usersRes,
+        paymentsRes,
+        timetablesRes
+      ] = await Promise.all([
+        userRequest.get("/products"),
+        userRequest.get("/orders"),
+        userRequest.get("/users"),
+        userRequest.get("/payments"),
+        userRequest.get("/timetable").catch(() => ({ data: { data: [] } }))
+      ]);
+
+      const products = Array.isArray(productsRes.data) ? productsRes.data : productsRes.data?.data || [];
+      const orders = Array.isArray(ordersRes.data) ? ordersRes.data : ordersRes.data?.data || [];
+      const users = Array.isArray(usersRes.data) ? usersRes.data : usersRes.data?.data || [];
+      const payments = Array.isArray(paymentsRes.data) ? paymentsRes.data : paymentsRes.data?.data || [];
+      const timetables = timetablesRes.data?.data || [];
+
+      // Completed payments
+      const completedPayments = payments.filter(
+        (payment) => payment.status === "completed" || payment.payment_status === "success"
+      );
+      const totalRevenue = completedPayments.reduce((sum, p) => sum + (p.amount || 0), 0);
+
+      // Failed payments
+      const failedPayments = payments.filter(
+        (payment) => payment.status === "failed" || payment.payment_status === "failed"
+      );
+      const totalLosses = failedPayments.reduce((sum, p) => sum + (p.amount || 0), 0);
+
+      // Active orders (status 0 or 1)
+      const activeOrders = orders.filter((order) => order.status === 0 || order.status === 1).length;
+
+      // Pending timetable requests
+      const pendingTimetables = timetables.filter((t) => (t.status || "pending") === "pending").length;
+
+      // Latest 5 transactions
+      const latestTransactions = completedPayments.slice(0, 5).map((payment) => ({
+        id: payment._id,
+        name: `${payment.first_name || "Client"} ${payment.last_name || ""}`.trim(),
+        date: formatDate(payment.created_at || payment.createdAt),
+        amount: `KES ${(payment.amount || 0).toLocaleString()}`,
+        status: "Completed"
+      }));
+
+      // Last 7 days revenue
+      const last7Days = getLast7DaysRevenue(completedPayments);
+
+      setStats({
+        totalProducts: products.length,
+        activeOrders,
+        activeUsers: users.length,
+        pendingTimetables,
+        totalRevenue,
+        totalLosses
+      });
+
+      setTransactions(latestTransactions);
+      setChartData(last7Days);
+    } catch (error) {
+      console.error("Error fetching dashboard data:", error);
+    } finally {
+      setLoading(false);
     }
   };
 
   useEffect(() => {
-    const fetchDashboardData = async () => {
-      try {
-        setLoading(true);
-        
-        // Fetch all data in parallel
-        const [
-          productsRes,
-          ordersRes,
-          usersRes,
-          paymentsRes
-        ] = await Promise.all([
-          userRequest.get("/products"),
-          userRequest.get("/orders"),
-          userRequest.get("/users"),
-          userRequest.get("/payments")
-        ]);
-
-        // Calculate statistics
-        const products = productsRes.data;
-        const orders = ordersRes.data;
-        const users = usersRes.data;
-        const payments = paymentsRes.data;
-
-        // Calculate total revenue from completed payments
-        const completedPayments = payments.filter(payment => 
-          payment.status === 'completed' || payment.payment_status === 'success'
-        );
-        const totalRevenue = completedPayments.reduce((sum, payment) => sum + (payment.amount || 0), 0);
-
-        // Calculate losses from failed payments
-        const failedPayments = payments.filter(payment => 
-          payment.status === 'failed' || payment.payment_status === 'failed'
-        );
-        const totalLosses = failedPayments.reduce((sum, payment) => sum + (payment.amount || 0), 0);
-
-        // Get active orders (status 0 or 1)
-        const activeOrders = orders.filter(order => order.status === 0 || order.status === 1).length;
-
-        // Get latest transactions (last 5 completed payments)
-        const latestTransactions = completedPayments
-          .slice(0, 5)
-          .map(payment => ({
-            id: payment._id,
-            name: `${payment.first_name} ${payment.last_name}`,
-            date: formatDate(payment.created_at),
-            amount: `KES ${payment.amount?.toLocaleString() || '0'}`,
-            status: "Completed",
-            statusColor: "text-green-600 bg-green-50"
-          }));
-
-        // Prepare chart data (last 7 days revenue)
-        const last7Days = getLast7DaysRevenue(completedPayments);
-
-        setStats({
-          totalProducts: products.length,
-          activeOrders: activeOrders,
-          activeUsers: users.length,
-          totalRevenue: totalRevenue,
-          totalLosses: totalLosses
-        });
-
-        setTransactions(latestTransactions);
-        setChartData(last7Days);
-
-      } catch (error) {
-        console.error("Error fetching dashboard data:", error);
-      } finally {
-        setLoading(false);
-      }
-    };
-
     fetchDashboardData();
   }, []);
 
-  // Function to get last 7 days revenue data for chart
+  // Get last 7 days revenue data for chart
   const getLast7DaysRevenue = (payments) => {
     const days = [];
     const revenue = [];
-    
-    // Get last 7 days
+
     for (let i = 6; i >= 0; i--) {
       const date = new Date();
       date.setDate(date.getDate() - i);
-      const dateString = date.toISOString().split('T')[0];
-      
+      const dateString = date.toISOString().split("T")[0];
+
       const dayRevenue = payments
-        .filter(payment => {
-          const paymentDate = new Date(payment.created_at).toISOString().split('T')[0];
+        .filter((payment) => {
+          const rawDate = payment.created_at || payment.createdAt;
+          if (!rawDate) return false;
+          const paymentDate = new Date(rawDate).toISOString().split("T")[0];
           return paymentDate === dateString;
         })
         .reduce((sum, payment) => sum + (payment.amount || 0), 0);
-      
-      days.push(date.getDate().toString());
-      revenue.push(dayRevenue / 1000); // Convert to thousands for chart
+
+      days.push(
+        date.toLocaleDateString("en-KE", { day: "numeric", month: "short" })
+      );
+      revenue.push(dayRevenue / 1000); // In thousands (K KES)
     }
-    
+
     return { days, revenue };
   };
 
-  // Function to get initials from name
   const getInitials = (name) => {
-    return name.split(' ').map(n => n[0]).join('').toUpperCase();
+    return name
+      .split(" ")
+      .filter(Boolean)
+      .map((n) => n[0])
+      .slice(0, 2)
+      .join("")
+      .toUpperCase();
   };
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 p-6 w-full flex items-center justify-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+      <div className="min-h-screen bg-[#FAF9F6] p-8 w-full flex flex-col items-center justify-center">
+        <div className="animate-spin rounded-full h-12 w-12 border-2 border-[#023020] border-t-[#D4AF37] mb-4"></div>
+        <p className="text-xs font-bold uppercase tracking-widest text-[#023020]/60">
+          Loading Dubois Overview...
+        </p>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 p-6 w-full">
-      {/* Header */}
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold text-gray-800">Dashboard Overview</h1>
-        <p className="text-gray-600 mt-2">Welcome back! Here's what's happening today.</p>
-      </div>
-
-      <div className="flex flex-col lg:flex-row gap-6">
-        {/* LEFT SECTION */}
-        <div className="flex-1">
-          {/* Stats Cards */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
-            <div className="bg-white rounded-2xl p-6 shadow-lg border border-gray-100 hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-gray-500 text-sm font-medium">Total Products</p>
-                  <h3 className="text-2xl font-bold text-gray-800 mt-2">{stats.totalProducts}</h3>
-                  <p className="text-green-500 text-sm mt-2 flex items-center">
-                    <span className="w-2 h-2 bg-green-500 rounded-full mr-2"></span>
-                    Active in store
-                  </p>
-                </div>
-                <div className="h-12 w-12 bg-blue-50 rounded-xl flex items-center justify-center">
-                  <div className="h-8 w-8 bg-blue-500 rounded-lg flex items-center justify-center">
-                    <span className="text-white font-bold text-sm">📦</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div className="bg-white rounded-2xl p-6 shadow-lg border border-gray-100 hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-gray-500 text-sm font-medium">Active Orders</p>
-                  <h3 className="text-2xl font-bold text-gray-800 mt-2">{stats.activeOrders}</h3>
-                  <p className="text-orange-500 text-sm mt-2 flex items-center">
-                    <span className="w-2 h-2 bg-orange-500 rounded-full mr-2"></span>
-                    Pending processing
-                  </p>
-                </div>
-                <div className="h-12 w-12 bg-red-50 rounded-xl flex items-center justify-center">
-                  <div className="h-8 w-8 bg-red-500 rounded-lg flex items-center justify-center">
-                    <span className="text-white font-bold text-sm">🛒</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div className="bg-white rounded-2xl p-6 shadow-lg border border-gray-100 hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-gray-500 text-sm font-medium">Total Users</p>
-                  <h3 className="text-2xl font-bold text-gray-800 mt-2">{stats.activeUsers}</h3>
-                  <p className="text-purple-500 text-sm mt-2 flex items-center">
-                    <span className="w-2 h-2 bg-purple-500 rounded-full mr-2"></span>
-                    Registered customers
-                  </p>
-                </div>
-                <div className="h-12 w-12 bg-purple-50 rounded-xl flex items-center justify-center">
-                  <div className="h-8 w-8 bg-purple-500 rounded-lg flex items-center justify-center">
-                    <span className="text-white font-bold text-sm">👥</span>
-                  </div>
-                </div>
-              </div>
-            </div>
+    <div className="min-h-screen bg-[#FAF9F6] p-6 md:p-10 w-full">
+      <div className="max-w-7xl mx-auto">
+        
+        {/* Top Header */}
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8 pb-6 border-b border-[#023020]/10">
+          <div>
+            <span className="text-[#D4AF37] text-xs font-bold tracking-[0.25em] uppercase block mb-1">
+              Dubois Beauty • Executive Suite
+            </span>
+            <h1 className="text-3xl md:text-4xl font-serif font-bold text-[#023020]">
+              Store Overview
+            </h1>
+            <p className="text-sm text-[#023020]/65 mt-1">
+              Welcome back. Here is a summary of your sales, orders, and client requests.
+            </p>
           </div>
 
-          {/* Transactions Table */}
-          <div className="bg-white rounded-2xl shadow-lg border border-gray-100 overflow-hidden">
-            <div className="p-6 border-b border-gray-100">
-              <div className="flex items-center justify-between">
-                <h3 className="text-xl font-bold text-gray-800">Latest Transactions</h3>
-                <button 
-                  className="text-blue-600 text-sm font-medium hover:text-blue-700 transition-colors"
-                  onClick={() => window.location.href = '/payments'}
-                >
-                  View All
-                </button>
+          <button
+            onClick={fetchDashboardData}
+            className="self-start sm:self-auto inline-flex items-center px-5 py-3 bg-[#023020] text-[#D4AF37] rounded-sm text-xs font-bold uppercase tracking-wider hover:bg-[#05402a] transition-all shadow-md"
+          >
+            <FaSync className="mr-2" />
+            Refresh Data
+          </button>
+        </div>
+
+        {/* 4 Key Metric Cards */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5 mb-8">
+          {/* Card 1: Total Products */}
+          <Link
+            to="/products"
+            className="bg-white rounded-sm p-6 shadow-sm border border-[#023020]/10 hover:border-[#D4AF37] hover:shadow-lg transition-all duration-300 group"
+          >
+            <div className="flex items-start justify-between">
+              <div>
+                <p className="text-[#023020]/55 text-xs font-bold uppercase tracking-wider">
+                  Total Products
+                </p>
+                <h3 className="text-3xl font-serif font-bold text-[#023020] mt-2">
+                  {stats.totalProducts}
+                </h3>
+                <p className="text-[#023020]/70 text-xs mt-2.5 flex items-center font-medium">
+                  <span className="w-2 h-2 bg-emerald-600 rounded-full mr-2"></span>
+                  Listed in store
+                </p>
+              </div>
+              <div className="h-11 w-11 bg-[#023020] text-[#D4AF37] rounded-sm flex items-center justify-center group-hover:scale-105 transition-transform">
+                <FaBox />
               </div>
             </div>
-            
+          </Link>
+
+          {/* Card 2: Active Orders */}
+          <Link
+            to="/orders"
+            className="bg-white rounded-sm p-6 shadow-sm border border-[#023020]/10 hover:border-[#D4AF37] hover:shadow-lg transition-all duration-300 group"
+          >
+            <div className="flex items-start justify-between">
+              <div>
+                <p className="text-[#023020]/55 text-xs font-bold uppercase tracking-wider">
+                  Active Orders
+                </p>
+                <h3 className="text-3xl font-serif font-bold text-[#023020] mt-2">
+                  {stats.activeOrders}
+                </h3>
+                <p className="text-amber-700 text-xs mt-2.5 flex items-center font-medium">
+                  <span className="w-2 h-2 bg-amber-500 rounded-full mr-2"></span>
+                  Awaiting delivery
+                </p>
+              </div>
+              <div className="h-11 w-11 bg-[#023020] text-[#D4AF37] rounded-sm flex items-center justify-center group-hover:scale-105 transition-transform">
+                <FaShoppingBag />
+              </div>
+            </div>
+          </Link>
+
+          {/* Card 3: Registered Customers */}
+          <Link
+            to="/users"
+            className="bg-white rounded-sm p-6 shadow-sm border border-[#023020]/10 hover:border-[#D4AF37] hover:shadow-lg transition-all duration-300 group"
+          >
+            <div className="flex items-start justify-between">
+              <div>
+                <p className="text-[#023020]/55 text-xs font-bold uppercase tracking-wider">
+                  Total Customers
+                </p>
+                <h3 className="text-3xl font-serif font-bold text-[#023020] mt-2">
+                  {stats.activeUsers}
+                </h3>
+                <p className="text-[#023020]/70 text-xs mt-2.5 flex items-center font-medium">
+                  <span className="w-2 h-2 bg-[#D4AF37] rounded-full mr-2"></span>
+                  Registered accounts
+                </p>
+              </div>
+              <div className="h-11 w-11 bg-[#023020] text-[#D4AF37] rounded-sm flex items-center justify-center group-hover:scale-105 transition-transform">
+                <FaUsers />
+              </div>
+            </div>
+          </Link>
+
+          {/* Card 4: Pending Timetables */}
+          <Link
+            to="/skincare-timetables"
+            className="bg-[#023020] rounded-sm p-6 shadow-md border border-[#D4AF37]/40 hover:shadow-xl transition-all duration-300 group text-white"
+          >
+            <div className="flex items-start justify-between">
+              <div>
+                <p className="text-[#D4AF37]/80 text-xs font-bold uppercase tracking-wider">
+                  Routine Requests
+                </p>
+                <h3 className="text-3xl font-serif font-bold text-white mt-2">
+                  {stats.pendingTimetables}
+                </h3>
+                <p className="text-[#D4AF37] text-xs mt-2.5 flex items-center font-medium">
+                  View timetables <FaArrowRight className="ml-1.5 text-[10px]" />
+                </p>
+              </div>
+              <div className="h-11 w-11 bg-[#D4AF37] text-[#023020] rounded-sm flex items-center justify-center group-hover:scale-105 transition-transform">
+                <FaCalendarAlt />
+              </div>
+            </div>
+          </Link>
+        </div>
+
+        {/* Main Content Grid */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          
+          {/* LEFT SECTION (7 Columns): Latest Transactions */}
+          <div className="lg:col-span-7 bg-white rounded-sm shadow-md border border-[#023020]/10 overflow-hidden">
+            <div className="p-6 border-b border-[#023020]/10 flex items-center justify-between">
+              <div>
+                <span className="text-[#D4AF37] text-[10px] font-bold uppercase tracking-widest block">
+                  Recent Payments
+                </span>
+                <h3 className="text-xl font-serif font-bold text-[#023020]">
+                  Latest Transactions
+                </h3>
+              </div>
+              <Link
+                to="/payments"
+                className="inline-flex items-center text-xs font-bold uppercase tracking-wider text-[#023020] hover:text-[#D4AF37] transition-colors"
+              >
+                View All <FaArrowRight className="ml-1.5 text-[10px]" />
+              </Link>
+            </div>
+
             <div className="overflow-x-auto">
-              <table className="w-full">
+              <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="bg-gray-50">
-                    <th className="py-4 px-6 text-left text-sm font-semibold text-gray-600">Customer</th>
-                    <th className="py-4 px-6 text-left text-sm font-semibold text-gray-600">Date</th>
-                    <th className="py-4 px-6 text-left text-sm font-semibold text-gray-600">Amount</th>
-                    <th className="py-4 px-6 text-left text-sm font-semibold text-gray-600">Status</th>
+                  <tr className="bg-[#023020] text-[#D4AF37] text-[11px] font-bold uppercase tracking-wider">
+                    <th className="py-3.5 px-6">Customer</th>
+                    <th className="py-3.5 px-4">Date</th>
+                    <th className="py-3.5 px-4">Amount</th>
+                    <th className="py-3.5 px-6 text-right">Status</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-100">
+                <tbody className="divide-y divide-[#023020]/10 text-sm">
                   {transactions.length > 0 ? (
                     transactions.map((transaction) => (
-                      <tr key={transaction.id} className="hover:bg-gray-50 transition-colors">
+                      <tr key={transaction.id} className="hover:bg-[#FAF9F6] transition-colors">
                         <td className="py-4 px-6">
                           <div className="flex items-center">
-                            <div className="h-8 w-8 bg-gradient-to-r from-blue-500 to-purple-600 rounded-full flex items-center justify-center text-white text-sm font-bold mr-3">
+                            <div className="h-9 w-9 bg-[#023020] text-[#D4AF37] rounded-sm flex items-center justify-center text-xs font-bold mr-3 shrink-0 border border-[#D4AF37]/30">
                               {getInitials(transaction.name)}
                             </div>
-                            <span className="font-medium text-gray-800">{transaction.name}</span>
+                            <span className="font-semibold text-[#023020]">
+                              {transaction.name}
+                            </span>
                           </div>
                         </td>
-                        <td className="py-4 px-6 text-gray-600">{transaction.date}</td>
-                        <td className="py-4 px-6 font-semibold text-gray-800">{transaction.amount}</td>
-                        <td className="py-4 px-6">
-                          <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-medium ${transaction.statusColor}`}>
+                        <td className="py-4 px-4 text-xs text-[#023020]/70">
+                          {transaction.date}
+                        </td>
+                        <td className="py-4 px-4 font-bold text-[#023020]">
+                          {transaction.amount}
+                        </td>
+                        <td className="py-4 px-6 text-right">
+                          <span className="inline-flex items-center px-3 py-1 rounded-sm text-xs font-bold uppercase tracking-wider bg-emerald-50 text-emerald-800 border border-emerald-200">
                             {transaction.status}
                           </span>
                         </td>
@@ -268,8 +357,8 @@ const Home = () => {
                     ))
                   ) : (
                     <tr>
-                      <td colSpan="4" className="py-8 px-6 text-center text-gray-500">
-                        No transactions found
+                      <td colSpan="4" className="py-12 px-6 text-center text-[#023020]/50 text-sm">
+                        No completed transactions recorded yet.
                       </td>
                     </tr>
                   )}
@@ -277,84 +366,115 @@ const Home = () => {
               </table>
             </div>
           </div>
-        </div>
 
-        {/* RIGHT SECTION */}
-        <div className="w-full lg:w-96">
-          <div className="bg-white rounded-2xl shadow-lg border border-gray-100 p-6 mb-6">
-            <h3 className="text-lg font-bold text-gray-800 mb-4">Financial Summary</h3>
-            
-            <div className="space-y-4">
-              <div className="flex items-center justify-between p-4 bg-gradient-to-r from-green-50 to-emerald-50 rounded-xl border border-green-100">
-                <div>
-                  <p className="text-sm text-gray-600">Total Revenue</p>
-                  <h4 className="text-2xl font-bold text-gray-800">KES {stats.totalRevenue.toLocaleString()}</h4>
-                </div>
-                <div className="h-12 w-12 bg-green-500 rounded-xl flex items-center justify-center">
-                  <span className="text-white text-xl">💰</span>
-                </div>
-              </div>
+          {/* RIGHT SECTION (5 Columns): Financial Summary & Revenue Chart */}
+          <div className="lg:col-span-5 space-y-6">
+            {/* Financial Summary */}
+            <div className="bg-white rounded-sm shadow-md border border-[#023020]/10 p-6">
+              <span className="text-[#D4AF37] text-[10px] font-bold uppercase tracking-widest block">
+                Accounts
+              </span>
+              <h3 className="text-xl font-serif font-bold text-[#023020] mb-5">
+                Financial Summary
+              </h3>
 
-              <div className="flex items-center justify-between p-4 bg-gradient-to-r from-red-50 to-orange-50 rounded-xl border border-red-100">
-                <div>
-                  <p className="text-sm text-gray-600">Failed Payments</p>
-                  <h4 className="text-2xl font-bold text-gray-800">KES {stats.totalLosses.toLocaleString()}</h4>
+              <div className="space-y-4">
+                {/* Total Revenue Card */}
+                <div className="flex items-center justify-between p-5 bg-[#023020] rounded-sm border border-[#D4AF37]/40 text-white">
+                  <div>
+                    <p className="text-xs uppercase tracking-wider text-[#D4AF37]/80 font-bold">
+                      Total Revenue
+                    </p>
+                    <h4 className="text-2xl font-serif font-bold text-white mt-1">
+                      KES {stats.totalRevenue.toLocaleString()}
+                    </h4>
+                  </div>
+                  <div className="h-11 w-11 bg-[#D4AF37] text-[#023020] rounded-sm flex items-center justify-center shrink-0">
+                    <FaArrowUp />
+                  </div>
                 </div>
-                <div className="h-12 w-12 bg-red-500 rounded-xl flex items-center justify-center">
-                  <span className="text-white text-xl">📉</span>
+
+                {/* Failed Payments Card */}
+                <div className="flex items-center justify-between p-5 bg-[#FAF9F6] rounded-sm border border-red-200">
+                  <div>
+                    <p className="text-xs uppercase tracking-wider text-red-800/70 font-bold">
+                      Failed / Unpaid
+                    </p>
+                    <h4 className="text-2xl font-serif font-bold text-red-900 mt-1">
+                      KES {stats.totalLosses.toLocaleString()}
+                    </h4>
+                  </div>
+                  <div className="h-11 w-11 bg-red-100 text-red-700 rounded-sm flex items-center justify-center shrink-0">
+                    <FaExclamationTriangle />
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
 
-          {/* Chart */}
-          <div className="bg-white rounded-2xl shadow-lg border border-gray-100 p-6">
-            <h3 className="text-lg font-bold text-gray-800 mb-4">Revenue Trend (Last 7 Days)</h3>
-            {chartData.days.length > 0 ? (
-              <LineChart
-                xAxis={[{ 
-                  data: chartData.days,
-                  label: "Days",
-                  scaleType: "point"
-                }]}
-                series={[
-                  {
-                    data: chartData.revenue,
-                    label: "Revenue (K KES)",
-                    color: "#3B82F6",
-                    area: true,
-                    showMark: true,
-                  },
-                ]}
-                height={300}
-                margin={{ left: 40, right: 20, top: 20, bottom: 40 }}
-                grid={{ vertical: true, horizontal: true }}
-                sx={{
-                  ".MuiLineElement-root": {
-                    strokeWidth: 3,
-                  },
-                  ".MuiAreaElement-root": {
-                    fill: "url(#gradient)",
-                  },
-                }}
-                slotProps={{
-                  legend: {
-                    hidden: true,
-                  },
-                }}
-              >
-                <defs>
-                  <linearGradient id="gradient" x1="0%" y1="0%" x2="0%" y2="100%">
-                    <stop offset="0%" stopColor="#3B82F6" stopOpacity={0.3} />
-                    <stop offset="100%" stopColor="#3B82F6" stopOpacity={0} />
-                  </linearGradient>
-                </defs>
-              </LineChart>
-            ) : (
-              <div className="h-64 flex items-center justify-center text-gray-500">
-                No revenue data available for the last 7 days
+            {/* 7-Day Revenue Chart */}
+            <div className="bg-white rounded-sm shadow-md border border-[#023020]/10 p-6">
+              <div className="mb-3">
+                <span className="text-[#D4AF37] text-[10px] font-bold uppercase tracking-widest block">
+                  7-Day Performance
+                </span>
+                <h3 className="text-xl font-serif font-bold text-[#023020]">
+                  Revenue Trend (K KES)
+                </h3>
               </div>
-            )}
+
+              {chartData.days.length > 0 ? (
+                <LineChart
+                  xAxis={[
+                    {
+                      data: chartData.days,
+                      scaleType: "point"
+                    }
+                  ]}
+                  series={[
+                    {
+                      data: chartData.revenue,
+                      label: "Revenue (K KES)",
+                      color: "#023020",
+                      area: true,
+                      showMark: true
+                    }
+                  ]}
+                  height={270}
+                  margin={{ left: 40, right: 20, top: 20, bottom: 30 }}
+                  grid={{ horizontal: true }}
+                  sx={{
+                    ".MuiLineElement-root": {
+                      strokeWidth: 3,
+                      stroke: "#023020"
+                    },
+                    ".MuiMarkElement-root": {
+                      fill: "#D4AF37",
+                      stroke: "#023020",
+                      strokeWidth: 2
+                    },
+                    ".MuiAreaElement-root": {
+                      fill: "url(#duboisGoldGradient)"
+                    }
+                  }}
+                  slotProps={{
+                    legend: {
+                      hidden: true
+                    }
+                  }}
+                >
+                  <defs>
+                    <linearGradient id="duboisGoldGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+                      <stop offset="0%" stopColor="#D4AF37" stopOpacity={0.45} />
+                      <stop offset="100%" stopColor="#D4AF37" stopOpacity={0.0} />
+                    </linearGradient>
+                  </defs>
+                </LineChart>
+              ) : (
+                <div className="h-60 flex items-center justify-center text-[#023020]/50 text-sm">
+                  No revenue data recorded in the last 7 days.
+                </div>
+              )}
+            </div>
           </div>
         </div>
       </div>

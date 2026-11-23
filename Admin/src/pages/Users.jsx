@@ -1,64 +1,189 @@
-import { FaTrash, FaEdit, FaSearch, FaUserPlus } from 'react-icons/fa';
+import { useEffect, useState } from 'react';
 import { DataGrid } from '@mui/x-data-grid';
 import { userRequest } from "../requestMethods";
-import { useEffect, useState } from 'react';
+import { 
+  FaTrash, FaEdit, FaSearch, FaUserPlus, FaUsers, 
+  FaUserShield, FaCheckCircle, FaTimes, FaExclamationCircle, FaSync 
+} from 'react-icons/fa';
 
 const Users = () => {
+  const [users, setUsers] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [roleFilter, setRoleFilter] = useState('all'); // 'all' | 'Admin' | 'User'
+  const [paginationModel, setPaginationModel] = useState({
+    page: 0,
+    pageSize: 10,
+  });
+
+  // Modal & Notification States
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingUser, setEditingUser] = useState(null);
+  const [formData, setFormData] = useState({
+    name: '',
+    email: '',
+    phone: '',
+    role: 'User',
+    password: ''
+  });
+  const [notification, setNotification] = useState(null);
+
+  const showNotice = (text, type = "success") => {
+    setNotification({ text, type });
+    setTimeout(() => setNotification(null), 3500);
+  };
+
+  // Fetch all users
+  const getUsers = async () => {
+    try {
+      setLoading(true);
+      const res = await userRequest.get("/users");
+      const list = Array.isArray(res.data) ? res.data : res.data?.data || [];
+      setUsers(list);
+    } catch (error) {
+      console.error("Error fetching users:", error);
+      showNotice("Could not load users.", "error");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    getUsers();
+  }, []);
+
+  // Open modal for Add or Edit
+  const openAddModal = () => {
+    setEditingUser(null);
+    setFormData({ name: '', email: '', phone: '', role: 'User', password: '' });
+    setIsModalOpen(true);
+  };
+
+  const openEditModal = (user) => {
+    setEditingUser(user);
+    setFormData({
+      name: user.name || '',
+      email: user.email || '',
+      phone: user.phone || '',
+      role: user.role || 'User',
+      password: ''
+    });
+    setIsModalOpen(true);
+  };
+
+  // Save User (Create or Update)
+  const handleSaveUser = async (e) => {
+    e.preventDefault();
+    try {
+      if (editingUser) {
+        const payload = {
+          name: formData.name,
+          email: formData.email,
+          phone: formData.phone,
+          role: formData.role,
+          ...(formData.password ? { password: formData.password } : {})
+        };
+        const res = await userRequest.put(`/users/${editingUser._id}`, payload);
+        const updated = res.data?.data || { ...editingUser, ...payload };
+        setUsers((prev) => prev.map((u) => (u._id === editingUser._id ? updated : u)));
+        showNotice("User details updated.");
+      } else {
+        const res = await userRequest.post("/auth/register", formData);
+        const created = res.data?.data || res.data;
+        if (created && created._id) {
+          setUsers((prev) => [created, ...prev]);
+        } else {
+          getUsers();
+        }
+        showNotice("New user created.");
+      }
+      setIsModalOpen(false);
+    } catch (error) {
+      console.error("Error saving user:", error);
+      showNotice(error.response?.data?.message || "Failed to save user.", "error");
+    }
+  };
+
+  // Delete User
+  const handleDeleteUser = async (id) => {
+    if (!window.confirm("Are you sure you want to remove this user?")) return;
+    try {
+      await userRequest.delete(`/users/${id}`);
+      setUsers((prev) => prev.filter((u) => u._id !== id));
+      showNotice("User removed.");
+    } catch (error) {
+      console.error("Error deleting user:", error);
+      showNotice("Failed to delete user.", "error");
+    }
+  };
+
   const columns = [
-    { 
-      field: "_id", 
-      headerName: "ID", 
-      width: 90,
-      headerClassName: 'font-bold text-gray-700'
-    },
-    { 
-      field: "name", 
-      headerName: "Name", 
-      width: 180,
-      headerClassName: 'font-bold text-gray-700',
+    {
+      field: "_id",
+      headerName: "ID",
+      width: 100,
       renderCell: (params) => (
-        <div className="flex items-center space-x-3">
-          <div className="w-8 h-8 bg-blue-500 rounded-full flex items-center justify-center text-white text-sm font-medium">
-            {params.row.name?.charAt(0) || 'U'}
-          </div>
-          <span className="font-medium">{params.row.name}</span>
-        </div>
-      )
-    },
-    { 
-      field: "email", 
-      headerName: "Email", 
-      width: 220,
-      headerClassName: 'font-bold text-gray-700'
-    },
-    { 
-      field: "phone", 
-      headerName: "Phone", 
-      width: 150,
-      headerClassName: 'font-bold text-gray-700'
-    },
-    { 
-      field: "role", 
-      headerName: "Role", 
-      width: 120,
-      headerClassName: 'font-bold text-gray-700',
-      renderCell: (params) => (
-        <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-          params.row.role === 'Admin' 
-            ? 'bg-purple-100 text-purple-800' 
-            : 'bg-green-100 text-green-800'
-        }`}>
-          {params.row.role}
+        <span className="text-xs font-mono text-[#023020]/50">
+          #{params.value?.slice(-6).toUpperCase()}
         </span>
       )
     },
-    { 
-      field: "status", 
-      headerName: "Status", 
+    {
+      field: "name",
+      headerName: "Customer / Member",
+      flex: 1,
+      minWidth: 200,
+      renderCell: (params) => (
+        <div className="flex items-center space-x-3 py-1">
+          <div className="w-9 h-9 bg-[#023020] text-[#D4AF37] border border-[#D4AF37]/40 rounded-sm flex items-center justify-center text-xs font-bold shrink-0">
+            {params.row.name?.charAt(0)?.toUpperCase() || 'U'}
+          </div>
+          <span className="font-semibold text-[#023020]">{params.row.name || "Unnamed"}</span>
+        </div>
+      )
+    },
+    {
+      field: "email",
+      headerName: "Email Address",
+      flex: 1,
+      minWidth: 220,
+      renderCell: (params) => (
+        <span className="text-sm text-[#023020]/80">{params.value}</span>
+      )
+    },
+    {
+      field: "phone",
+      headerName: "Phone",
+      width: 150,
+      renderCell: (params) => (
+        <span className="text-sm text-[#023020]/80">{params.value || "—"}</span>
+      )
+    },
+    {
+      field: "role",
+      headerName: "Role",
+      width: 130,
+      renderCell: (params) => {
+        const isAdmin = params.row.role?.toLowerCase() === 'admin' || params.row.isAdmin;
+        return (
+          <span
+            className={`px-3 py-1 rounded-sm text-xs font-bold uppercase tracking-wider ${
+              isAdmin
+                ? 'bg-[#023020] text-[#D4AF37] border border-[#D4AF37]/40'
+                : 'bg-[#D4AF37]/15 text-[#023020]'
+            }`}
+          >
+            {isAdmin ? 'Admin' : 'Customer'}
+          </span>
+        );
+      }
+    },
+    {
+      field: "status",
+      headerName: "Status",
       width: 120,
-      headerClassName: 'font-bold text-gray-700',
       renderCell: () => (
-        <span className="px-2 py-1 bg-green-100 text-green-800 rounded-full text-xs font-medium">
+        <span className="px-2.5 py-1 bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-sm text-xs font-bold uppercase tracking-wider">
           Active
         </span>
       )
@@ -67,190 +192,344 @@ const Users = () => {
       field: "actions",
       headerName: "Actions",
       width: 120,
-      headerClassName: 'font-bold text-gray-700',
-      renderCell: () => {
-        return (
-          <div className="flex items-center space-x-2">
-            <button className="p-1 text-blue-600 hover:bg-blue-50 rounded transition-colors duration-200">
-              <FaEdit size={14} />
-            </button>
-            <button className="p-1 text-red-600 hover:bg-red-50 rounded transition-colors duration-200">
-              <FaTrash size={14} />
-            </button>
-          </div>
-        );
-      },
+      sortable: false,
+      renderCell: (params) => (
+        <div className="flex items-center space-x-2">
+          <button
+            onClick={() => openEditModal(params.row)}
+            title="Edit User"
+            className="p-2 bg-[#023020] text-[#D4AF37] rounded-sm hover:bg-[#05402a] transition-colors"
+          >
+            <FaEdit size={12} />
+          </button>
+          <button
+            onClick={() => handleDeleteUser(params.row._id)}
+            title="Delete User"
+            className="p-2 bg-red-50 text-red-700 rounded-sm hover:bg-red-700 hover:text-white transition-colors"
+          >
+            <FaTrash size={12} />
+          </button>
+        </div>
+      ),
     },
   ];
 
-  const [users, setUsers] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [paginationModel, setPaginationModel] = useState({
-    page: 0,
-    pageSize: 10,
+  // Filter users by search term and role tab
+  const filteredUsers = users.filter((user) => {
+    const matchesSearch =
+      user.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      user.email?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      user.phone?.toLowerCase().includes(searchTerm.toLowerCase());
+
+    const isAdmin = user.role?.toLowerCase() === 'admin' || user.isAdmin;
+    const matchesRole =
+      roleFilter === 'all' ||
+      (roleFilter === 'Admin' && isAdmin) ||
+      (roleFilter === 'User' && !isAdmin);
+
+    return matchesSearch && matchesRole;
   });
 
-  useEffect(() => {
-    const getUsers = async () => {
-      try {
-        setLoading(true);
-        const res = await userRequest.get("/users");
-        setUsers(res.data);
-      } catch (error) {
-        console.log(error);
-      } finally {
-        setLoading(false);
-      }
-    };
-    getUsers();
-  }, []);
-
-  // Filter users based on search term
-  const filteredUsers = users.filter(user =>
-    user.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    user.email?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    user.role?.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const adminCount = users.filter((u) => u.role?.toLowerCase() === 'admin' || u.isAdmin).length;
+  const customerCount = users.length - adminCount;
 
   return (
-    <div className="min-h-screen bg-gray-50 p-6">
+    <div className="min-h-screen bg-[#FAF9F6] p-6 md:p-10 w-full relative">
+      {/* Custom Built-In Notification Toast */}
+      {notification && (
+        <div
+          className={`fixed bottom-6 right-6 z-50 flex items-center gap-3 px-5 py-3.5 rounded-sm shadow-2xl border text-xs font-bold uppercase tracking-wider transition-all ${
+            notification.type === "error"
+              ? "bg-red-900 text-white border-red-400"
+              : "bg-[#023020] text-[#D4AF37] border-[#D4AF37]"
+          }`}
+        >
+          {notification.type === "error" ? <FaExclamationCircle /> : <FaCheckCircle />}
+          <span>{notification.text}</span>
+        </div>
+      )}
+
       <div className="max-w-7xl mx-auto">
         {/* Header Section */}
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-gray-900 mb-2">User Management</h1>
-          <p className="text-gray-600">Manage your team members and their account permissions here.</p>
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8 pb-6 border-b border-[#023020]/10">
+          <div>
+            <span className="text-[#D4AF37] text-xs font-bold tracking-[0.25em] uppercase block mb-1">
+              Dubois Admin Suite
+            </span>
+            <h1 className="text-3xl md:text-4xl font-serif font-bold text-[#023020]">
+              Users & Customers
+            </h1>
+            <p className="text-sm text-[#023020]/65 mt-1">
+              Manage registered shoppers, staff accounts, and admin permissions.
+            </p>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <button
+              onClick={getUsers}
+              className="inline-flex items-center px-4 py-3 border border-[#023020]/20 bg-white text-[#023020] rounded-sm text-xs font-bold uppercase tracking-wider hover:border-[#023020] transition-all"
+            >
+              <FaSync className={`mr-2 ${loading ? "animate-spin" : ""}`} />
+              Refresh
+            </button>
+            <button
+              onClick={openAddModal}
+              className="inline-flex items-center px-5 py-3 bg-[#023020] text-[#D4AF37] rounded-sm text-xs font-bold uppercase tracking-wider hover:bg-[#05402a] transition-all shadow-md"
+            >
+              <FaUserPlus className="mr-2" />
+              Add User
+            </button>
+          </div>
         </div>
 
         {/* Stats Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
-          <div className="bg-white rounded-xl shadow-sm p-6 border border-gray-200">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium text-gray-600">Total Users</p>
-                <p className="text-2xl font-bold text-gray-900 mt-1">{users.length}</p>
-              </div>
-              <div className="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
-                <FaUserPlus className="text-blue-600 text-xl" />
-              </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-8">
+          <div className="bg-white rounded-sm shadow-sm p-6 border border-[#023020]/10 flex items-center justify-between">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-wider text-[#023020]/55">Total Accounts</p>
+              <p className="text-3xl font-serif font-bold text-[#023020] mt-1">{users.length}</p>
+            </div>
+            <div className="w-11 h-11 bg-[#023020] text-[#D4AF37] rounded-sm flex items-center justify-center">
+              <FaUsers />
             </div>
           </div>
-          
-          <div className="bg-white rounded-xl shadow-sm p-6 border border-gray-200">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium text-gray-600">Admins</p>
-                <p className="text-2xl font-bold text-gray-900 mt-1">
-                  {users.filter(user => user.role === 'Admin').length}
-                </p>
-              </div>
-              <div className="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center">
-                <span className="text-purple-600 font-bold text-lg">A</span>
-              </div>
+
+          <div className="bg-white rounded-sm shadow-sm p-6 border border-[#023020]/10 flex items-center justify-between">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-wider text-[#023020]/55">Customers</p>
+              <p className="text-3xl font-serif font-bold text-[#023020] mt-1">{customerCount}</p>
+            </div>
+            <div className="w-11 h-11 bg-[#D4AF37]/20 text-[#023020] rounded-sm flex items-center justify-center font-serif font-bold">
+              C
             </div>
           </div>
-          
-          <div className="bg-white rounded-xl shadow-sm p-6 border border-gray-200">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium text-gray-600">Active Users</p>
-                <p className="text-2xl font-bold text-gray-900 mt-1">{users.length}</p>
-              </div>
-              <div className="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center">
-                <span className="text-green-600 font-bold text-lg">✓</span>
-              </div>
+
+          <div className="bg-white rounded-sm shadow-sm p-6 border border-[#023020]/10 flex items-center justify-between">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-wider text-[#023020]/55">Administrators</p>
+              <p className="text-3xl font-serif font-bold text-[#023020] mt-1">{adminCount}</p>
+            </div>
+            <div className="w-11 h-11 bg-[#023020] text-[#D4AF37] rounded-sm flex items-center justify-center">
+              <FaUserShield />
             </div>
           </div>
-          
-          <div className="bg-white rounded-xl shadow-sm p-6 border border-gray-200">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium text-gray-600">This Month</p>
-                <p className="text-2xl font-bold text-gray-900 mt-1">+{Math.floor(users.length * 0.1)}</p>
-              </div>
-              <div className="w-12 h-12 bg-orange-100 rounded-lg flex items-center justify-center">
-                <span className="text-orange-600 font-bold text-lg">↑</span>
-              </div>
+
+          <div className="bg-[#023020] rounded-sm shadow-md p-6 border border-[#D4AF37]/40 flex items-center justify-between text-white">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-wider text-[#D4AF37]/80">Active Status</p>
+              <p className="text-3xl font-serif font-bold text-white mt-1">{users.length}</p>
+            </div>
+            <div className="w-11 h-11 bg-[#D4AF37] text-[#023020] rounded-sm flex items-center justify-center">
+              <FaCheckCircle />
             </div>
           </div>
         </div>
 
         {/* Main Content Card */}
-        <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+        <div className="bg-white rounded-sm shadow-md border border-[#023020]/10 overflow-hidden">
           {/* Toolbar */}
-          <div className="p-6 border-b border-gray-200">
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center space-y-4 sm:space-y-0">
-              <div className="relative flex-1 max-w-md">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                  <FaSearch className="text-gray-400" />
-                </div>
-                <input
-                  type="text"
-                  placeholder="Search users by name, email, or role..."
-                  className="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors duration-200"
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                />
-              </div>
-              
-              <div className="flex space-x-3">
-                <button className="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors duration-200 font-medium">
-                  Filter
+          <div className="p-5 border-b border-[#023020]/10 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+            <div className="relative w-full md:w-96">
+              <FaSearch className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#023020]/40 text-xs" />
+              <input
+                type="text"
+                placeholder="Search by name, email, or phone..."
+                className="w-full pl-9 pr-4 py-2.5 bg-[#FAF9F6] border border-[#023020]/15 rounded-sm text-sm text-[#023020] focus:outline-none focus:border-[#D4AF37] transition-colors"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+              />
+            </div>
+
+            {/* Role Filter Tabs */}
+            <div className="flex space-x-2 w-full md:w-auto">
+              {[
+                { id: 'all', label: `All (${users.length})` },
+                { id: 'User', label: `Customers (${customerCount})` },
+                { id: 'Admin', label: `Admins (${adminCount})` }
+              ].map((tab) => (
+                <button
+                  key={tab.id}
+                  onClick={() => setRoleFilter(tab.id)}
+                  className={`flex-1 md:flex-none px-4 py-2.5 rounded-sm text-xs font-bold uppercase tracking-wider transition-all ${
+                    roleFilter === tab.id
+                      ? 'bg-[#023020] text-[#D4AF37]'
+                      : 'bg-[#FAF9F6] text-[#023020]/70 hover:text-[#023020]'
+                  }`}
+                >
+                  {tab.label}
                 </button>
-                <button className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors duration-200 font-medium flex items-center space-x-2">
-                  <FaUserPlus size={14} />
-                  <span>Add User</span>
-                </button>
-              </div>
+              ))}
             </div>
           </div>
 
           {/* DataGrid */}
-          <div className="p-6">
+          <div className="p-4">
             {loading ? (
-              <div className="flex justify-center items-center h-64">
-                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+              <div className="flex flex-col justify-center items-center h-64">
+                <div className="animate-spin rounded-full h-10 w-10 border-2 border-[#023020] border-t-[#D4AF37] mb-3"></div>
+                <span className="text-xs font-bold uppercase tracking-wider text-[#023020]/60">
+                  Loading Users...
+                </span>
               </div>
             ) : (
               <DataGrid
                 getRowId={(row) => row._id}
                 rows={filteredUsers}
-                checkboxSelection
                 columns={columns}
                 paginationModel={paginationModel}
                 onPaginationModelChange={setPaginationModel}
-                pageSizeOptions={[30]} // Only show 30 as an option
-                disableSelectionOnClick
+                pageSizeOptions={[10, 20, 30, 50]}
+                disableRowSelectionOnClick
                 autoHeight
+                rowHeight={60}
                 sx={{
                   border: 'none',
+                  fontFamily: 'inherit',
                   '& .MuiDataGrid-cell': {
-                    borderBottom: '1px solid #f3f4f6',
+                    borderBottom: '1px solid rgba(2, 48, 32, 0.08)',
+                    display: 'flex',
+                    alignItems: 'center',
                   },
                   '& .MuiDataGrid-columnHeaders': {
-                    backgroundColor: '#f9fafb',
-                    borderBottom: '2px solid #e5e7eb',
+                    backgroundColor: '#023020',
+                    color: '#D4AF37',
+                    fontSize: '11px',
+                    fontWeight: 700,
+                    textTransform: 'uppercase',
+                    letterSpacing: '0.08em',
+                  },
+                  '& .MuiDataGrid-columnHeaderTitle': {
+                    fontWeight: 700,
+                  },
+                  '& .MuiDataGrid-sortIcon, & .MuiDataGrid-menuIconButton': {
+                    color: '#D4AF37',
                   },
                   '& .MuiDataGrid-footerContainer': {
-                    backgroundColor: '#f9fafb',
-                    borderTop: '1px solid #e5e7eb',
+                    backgroundColor: '#FAF9F6',
+                    borderTop: '1px solid rgba(2, 48, 32, 0.1)',
                   },
                   '& .MuiDataGrid-row:hover': {
-                    backgroundColor: '#f8fafc',
+                    backgroundColor: '#FAF9F6',
                   },
                 }}
               />
             )}
           </div>
         </div>
-
-        {/* Pagination Info */}
-        <div className="mt-4 text-sm text-gray-600">
-          Showing {Math.min(filteredUsers.length, 30)} of {filteredUsers.length} users per page
-        </div>
       </div>
+
+      {/* Add / Edit User Modal */}
+      {isModalOpen && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white max-w-md w-full rounded-sm shadow-2xl border border-[#D4AF37]/40 overflow-hidden">
+            <div className="bg-[#023020] text-white p-6 flex justify-between items-center">
+              <div>
+                <span className="text-[#D4AF37] text-[10px] font-bold uppercase tracking-widest block">
+                  Account Management
+                </span>
+                <h3 className="text-2xl font-serif font-bold mt-0.5">
+                  {editingUser ? "Edit User" : "Create New User"}
+                </h3>
+              </div>
+              <button
+                onClick={() => setIsModalOpen(false)}
+                className="text-white/70 hover:text-[#D4AF37] p-1"
+              >
+                <FaTimes className="text-lg" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveUser} className="p-6 space-y-4">
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-[#023020] mb-1">
+                  Full Name *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={formData.name}
+                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                  placeholder="e.g. Wanjiku Mwangi"
+                  className="w-full px-3.5 py-2.5 bg-[#FAF9F6] border border-[#023020]/20 rounded-sm text-sm text-[#023020] focus:outline-none focus:border-[#D4AF37]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-[#023020] mb-1">
+                  Email Address *
+                </label>
+                <input
+                  type="email"
+                  required
+                  value={formData.email}
+                  onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                  placeholder="e.g. wanjiku@gmail.com"
+                  className="w-full px-3.5 py-2.5 bg-[#FAF9F6] border border-[#023020]/20 rounded-sm text-sm text-[#023020] focus:outline-none focus:border-[#D4AF37]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-[#023020] mb-1">
+                  Phone Number
+                </label>
+                <input
+                  type="tel"
+                  value={formData.phone}
+                  onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                  placeholder="e.g. 254712345678"
+                  className="w-full px-3.5 py-2.5 bg-[#FAF9F6] border border-[#023020]/20 rounded-sm text-sm text-[#023020] focus:outline-none focus:border-[#D4AF37]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-[#023020] mb-1">
+                  Account Role
+                </label>
+                <select
+                  value={formData.role}
+                  onChange={(e) => setFormData({ ...formData, role: e.target.value })}
+                  className="w-full px-3.5 py-2.5 bg-[#FAF9F6] border border-[#023020]/20 rounded-sm text-sm text-[#023020] focus:outline-none focus:border-[#D4AF37]"
+                >
+                  <option value="User">Customer (Standard)</option>
+                  <option value="Admin">Administrator</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-[#023020] mb-1">
+                  {editingUser ? "New Password (leave blank to keep)" : "Password *"}
+                </label>
+                <input
+                  type="password"
+                  required={!editingUser}
+                  value={formData.password}
+                  onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                  placeholder="••••••••"
+                  className="w-full px-3.5 py-2.5 bg-[#FAF9F6] border border-[#023020]/20 rounded-sm text-sm text-[#023020] focus:outline-none focus:border-[#D4AF37]"
+                />
+              </div>
+
+              <div className="pt-4 border-t border-[#023020]/10 flex gap-3">
+                <button
+                  type="button"
+                  onClick={() => setIsModalOpen(false)}
+                  className="flex-1 py-3 px-4 border border-[#023020]/25 text-[#023020] rounded-sm font-bold text-xs uppercase tracking-wider hover:border-[#023020] transition-colors"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="flex-1 bg-[#023020] text-[#D4AF37] py-3 px-4 rounded-sm font-bold text-xs uppercase tracking-wider hover:bg-[#05402a] transition-colors shadow-md"
+                >
+                  {editingUser ? "Save Changes" : "Create User"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
-}
+};
 
 export default Users;

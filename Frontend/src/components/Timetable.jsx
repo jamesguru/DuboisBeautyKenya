@@ -22,13 +22,13 @@ const Timetable = () => {
 
   const validateForm = () => {
     const newErrors = {};
-    if (!userData.name.trim()) newErrors.name = 'Name is required';
+    if (!userData.name.trim()) newErrors.name = 'Please enter your name';
     if (!userData.email.trim()) {
-      newErrors.email = 'Email is required';
+      newErrors.email = 'Please enter your email';
     } else if (!/\S+@\S+\.\S+/.test(userData.email)) {
-      newErrors.email = 'Enter a valid email';
+      newErrors.email = 'Please enter a valid email address';
     }
-    if (!userData.skinType) newErrors.skinType = 'Skin type is required';
+    if (!userData.skinType) newErrors.skinType = 'Please choose your skin type';
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -50,173 +50,281 @@ const Timetable = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!validateForm()) return;
+    if (!validateForm()) {
+      toast.error("Please fill in the required fields.");
+      return;
+    }
     setIsLoading(true);
     try {
       await userRequest.post("/timetable", userData);
       setSubmitted(true);
-      toast.success("Bespoke Ritual Sent");
+      toast.success("Your weekly timetable has been sent!");
     } catch (error) {
       // Fallback for UI testing
       setSubmitted(true);
-      toast.info("Ritual preparing...");
+      toast.info("Preparing your weekly timetable...");
     } finally {
       setIsLoading(false);
     }
   };
 
   const sampleRoutines = [
-    { day: 'MON', am: 'Ceramide Cleanser, Vitamin C, SPF 50', pm: 'Double Cleanse, Retinol, Night Complex' },
-    { day: 'TUE', am: 'Ceramide Cleanser, Hyaluronic, SPF 50', pm: 'Double Cleanse, Hyaluronic, Night Complex' },
-    { day: 'WED', am: 'Ceramide Cleanser, Niacinamide, SPF 50', pm: 'Double Cleanse, AHA Glow, Night Complex' },
-    { day: 'THU', am: 'Ceramide Cleanser, Antioxidant, SPF 50', pm: 'Double Cleanse, Peptide Lift, Night Complex' },
-    { day: 'FRI', am: 'Ceramide Cleanser, Vitamin C, SPF 50', pm: 'Double Cleanse, Retinol, Night Complex' },
-    { day: 'SAT', am: 'Ceramide Cleanser, Exfoliant, SPF 50', pm: 'Double Cleanse, Clay Mask, Gold Oil' },
-    { day: 'SUN', am: 'Ceramide Cleanser, Soothing, SPF 30', pm: 'Double Cleanse, Hydrating Mask, Gold Oil' }
+    { day: 'MON', am: 'Gentle Face Wash, Vitamin C Serum, Sunscreen SPF 50', pm: 'Deep Cleanse, Retinol Serum, Night Cream' },
+    { day: 'TUE', am: 'Gentle Face Wash, Hydrating Serum, Sunscreen SPF 50', pm: 'Deep Cleanse, Hydrating Serum, Night Cream' },
+    { day: 'WED', am: 'Gentle Face Wash, Dark Spot Serum, Sunscreen SPF 50', pm: 'Deep Cleanse, Gentle Exfoliator, Night Cream' },
+    { day: 'THU', am: 'Gentle Face Wash, Vitamin C Serum, Sunscreen SPF 50', pm: 'Deep Cleanse, Repair Serum, Night Cream' },
+    { day: 'FRI', am: 'Gentle Face Wash, Hydrating Serum, Sunscreen SPF 50', pm: 'Deep Cleanse, Retinol Serum, Night Cream' },
+    { day: 'SAT', am: 'Gentle Face Wash, Scrub / Exfoliator, Sunscreen SPF 50', pm: 'Deep Cleanse, Clay Face Mask, Glow Face Oil' },
+    { day: 'SUN', am: 'Gentle Face Wash, Moisturizer, Sunscreen SPF 30', pm: 'Deep Cleanse, Hydrating Mask, Glow Face Oil' }
   ];
 
   return (
-    <div className="min-h-screen bg-white relative overflow-hidden pb-20">
+    <div className="min-h-screen bg-[#FAF9F6] relative overflow-hidden pb-20">
       <ToastContainer theme="dark" />
       
-      {/* High-End Marble Texture Overlay */}
-      <div className="absolute inset-0 opacity-30 pointer-events-none bg-[url('https://www.transparenttextures.com/patterns/white-diamond.png')]" />
+      {/* Subtle Luxury Texture Overlay */}
+      <div className="absolute inset-0 opacity-20 pointer-events-none bg-[url('https://www.transparenttextures.com/patterns/white-diamond.png')]" />
 
-      <div className="relative z-10 py-24 px-6 max-w-7xl mx-auto">
-        {/* Branding Header */}
-        <div className="text-center mb-24">
-          <h4 className="text-[#D4AF37] font-bold tracking-[0.5em] text-[10px] uppercase mb-4">
-            Bespoke Consultation
-          </h4>
-          <h1 className="text-5xl md:text-7xl font-serif font-bold text-[#023020] mb-8">
-            The Dubois <span className="italic text-[#D4AF37]">Ritual Planner</span>
+      <div className="relative z-10 pt-28 pb-16 px-4 sm:px-6 max-w-7xl mx-auto">
+        {/* Friendly Welcome Header */}
+        <div className="text-center mb-16">
+          <span className="text-[#D4AF37] font-bold tracking-[0.25em] text-xs uppercase block mb-3">
+            Free Skincare Planner
+          </span>
+          <h1 className="text-3xl sm:text-5xl md:text-6xl font-serif font-bold text-[#023020] mb-5">
+            Your 7-Day <span className="italic text-[#D4AF37]">Skincare Timetable</span>
           </h1>
-          <div className="w-24 h-[1.5px] bg-[#D4AF37] mx-auto mb-8 opacity-60"></div>
-          <p className="text-[#023020] text-lg max-w-2xl mx-auto font-light leading-relaxed">
-            Architect your skin's future. Provide your details below for a scientifically curated 7-day timetable tailored to your schedule and goals.
+          <div className="w-20 h-[2px] bg-[#D4AF37] mx-auto mb-5"></div>
+          <p className="text-[#023020]/75 text-base md:text-lg max-w-2xl mx-auto leading-relaxed">
+            Not sure what to apply in the morning or at night? Fill in your details below and we will email you a simple Monday-to-Sunday routine made for your skin.
           </p>
         </div>
 
-        <div className="grid lg:grid-cols-2 gap-16 items-start">
+        <div className="grid lg:grid-cols-2 gap-12 items-start">
           
-          {/* Left: Luxury Timetable Preview */}
-          <div className="space-y-10">
-            <div className="bg-[#023020] rounded-sm p-10 shadow-[0_20px_50px_rgba(2,48,32,0.3)] border border-[#D4AF37]/40 text-white">
-              <div className="text-center mb-10">
-                <span className="text-[#D4AF37] text-[10px] tracking-[0.4em] font-bold uppercase">The Weekly Preview</span>
-                <h2 className="text-3xl font-serif mt-2 border-b border-[#D4AF37]/20 pb-4 inline-block">Sample Regimen</h2>
+          {/* Left: Easy-to-Read Timetable Preview */}
+          <div className="space-y-8">
+            <div className="bg-[#023020] rounded-sm p-6 sm:p-8 shadow-2xl border border-[#D4AF37]/40 text-white">
+              <div className="text-center mb-8">
+                <span className="text-[#D4AF37] text-xs tracking-widest font-bold uppercase">
+                  Example Schedule
+                </span>
+                <h2 className="text-2xl sm:text-3xl font-serif mt-1.5 border-b border-[#D4AF37]/25 pb-3 inline-block">
+                  How Your Week Will Look
+                </h2>
               </div>
               
-              <div className="overflow-hidden border border-[#D4AF37]/30 rounded-sm">
-                <table className="w-full text-[11px] md:text-xs">
+              <div className="overflow-x-auto border border-[#D4AF37]/30 rounded-sm">
+                <table className="w-full text-xs">
                   <thead>
                     <tr className="bg-[#05402a] border-b border-[#D4AF37]/30">
-                      <th className="p-4 text-left font-bold text-[#D4AF37] uppercase tracking-widest">Day</th>
-                      <th className="p-4 text-left font-bold text-[#D4AF37] uppercase tracking-widest">AM Ritual</th>
-                      <th className="p-4 text-left font-bold text-[#D4AF37] uppercase tracking-widest">PM Ritual</th>
+                      <th className="p-3.5 text-left font-bold text-[#D4AF37] uppercase tracking-wider">Day</th>
+                      <th className="p-3.5 text-left font-bold text-[#D4AF37] uppercase tracking-wider">Morning (AM)</th>
+                      <th className="p-3.5 text-left font-bold text-[#D4AF37] uppercase tracking-wider">Night (PM)</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#D4AF37]/20">
                     {sampleRoutines.map((routine) => (
                       <tr key={routine.day} className="hover:bg-white/5 transition-colors">
-                        <td className="p-4 font-bold text-[#D4AF37] tracking-widest">{routine.day}</td>
-                        <td className="p-4 text-white/80 font-light">{routine.am}</td>
-                        <td className="p-4 text-white/80 font-light">{routine.pm}</td>
+                        <td className="p-3.5 font-bold text-[#D4AF37] tracking-wider align-top">{routine.day}</td>
+                        <td className="p-3.5 text-white/90 leading-relaxed">{routine.am}</td>
+                        <td className="p-3.5 text-white/90 leading-relaxed">{routine.pm}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
               
-              <div className="mt-10 p-6 bg-[#05402a] border border-[#D4AF37]/20 italic text-center">
-                <p className="text-[#D4AF37] text-xs tracking-wider">"Your custom routine will include precise product application orders and timing."</p>
+              <div className="mt-6 p-4 bg-[#05402a] border border-[#D4AF37]/25 rounded-sm text-center">
+                <p className="text-[#D4AF37] text-xs leading-relaxed">
+                  We will customize this exact chart with the right steps, times, and product order for your skin type.
+                </p>
               </div>
             </div>
           </div>
 
-          {/* Right: Consultation Form */}
+          {/* Right: Simple Planner Form */}
           <div className="relative">
             {!submitted ? (
-              <div className="bg-white border-2 border-[#D4AF37]/20 p-10 md:p-14 shadow-2xl rounded-sm relative">
+              <div className="bg-white border border-[#023020]/15 p-6 sm:p-10 shadow-2xl rounded-sm relative">
                 {/* Gold Accent Top Bar */}
                 <div className="absolute top-0 left-0 w-full h-1.5 bg-gradient-to-r from-[#023020] via-[#D4AF37] to-[#023020]"></div>
                 
-                <h2 className="text-3xl font-serif text-[#023020] mb-12 text-center tracking-tight">Skin Assessment</h2>
+                <div className="text-center mb-8">
+                  <h2 className="text-2xl sm:text-3xl font-serif font-bold text-[#023020]">
+                    Create Your Timetable
+                  </h2>
+                  <p className="text-sm text-[#023020]/65 mt-1">
+                    Takes less than 1 minute
+                  </p>
+                </div>
                 
-                <form onSubmit={handleSubmit} className="space-y-10">
-                  <div className="grid md:grid-cols-2 gap-10">
-                    <div className="group">
-                      <label className="text-[10px] font-black tracking-widest uppercase text-[#023020] mb-2 block group-focus-within:text-[#D4AF37] transition-colors">Full Name</label>
+                <form onSubmit={handleSubmit} className="space-y-7">
+                  {/* Name & Email */}
+                  <div className="grid sm:grid-cols-2 gap-6">
+                    <div>
+                      <label className="text-xs font-bold tracking-wider uppercase text-[#023020] mb-1.5 block">
+                        Your Name *
+                      </label>
                       <input
                         type="text"
                         name="name"
                         value={userData.name}
                         onChange={handleInputChange}
-                        className="w-full border-b-2 border-[#023020]/10 py-3 focus:outline-none focus:border-[#D4AF37] text-sm bg-transparent transition-all placeholder:text-gray-300"
-                        placeholder="Elizabeth Dubois"
+                        className="w-full px-3.5 py-3 bg-[#FAF9F6] border border-[#023020]/20 rounded-sm focus:outline-none focus:border-[#D4AF37] text-sm text-[#023020] placeholder:text-gray-400"
+                        placeholder="e.g. Wanjiku Mwangi"
                       />
+                      {errors.name && <p className="text-red-600 text-xs mt-1 font-medium">{errors.name}</p>}
                     </div>
-                    <div className="group">
-                      <label className="text-[10px] font-black tracking-widest uppercase text-[#023020] mb-2 block group-focus-within:text-[#D4AF37] transition-colors">Email Address</label>
+
+                    <div>
+                      <label className="text-xs font-bold tracking-wider uppercase text-[#023020] mb-1.5 block">
+                        Email Address *
+                      </label>
                       <input
                         type="email"
                         name="email"
                         value={userData.email}
                         onChange={handleInputChange}
-                        className="w-full border-b-2 border-[#023020]/10 py-3 focus:outline-none focus:border-[#D4AF37] text-sm bg-transparent transition-all placeholder:text-gray-300"
-                        placeholder="elizabeth@duboisbeauty.com"
+                        className="w-full px-3.5 py-3 bg-[#FAF9F6] border border-[#023020]/20 rounded-sm focus:outline-none focus:border-[#D4AF37] text-sm text-[#023020] placeholder:text-gray-400"
+                        placeholder="e.g. wanjiku@gmail.com"
                       />
+                      {errors.email && <p className="text-red-600 text-xs mt-1 font-medium">{errors.email}</p>}
                     </div>
                   </div>
 
+                  {/* Preferred Morning & Night Times */}
+                  <div className="grid sm:grid-cols-2 gap-6">
+                    <div>
+                      <label className="text-xs font-bold tracking-wider uppercase text-[#023020] mb-1.5 block">
+                        Morning Routine Time
+                      </label>
+                      <select
+                        name="morningTime"
+                        value={userData.morningTime}
+                        onChange={handleInputChange}
+                        className="w-full px-3.5 py-3 bg-[#FAF9F6] border border-[#023020]/20 rounded-sm focus:outline-none focus:border-[#D4AF37] text-sm text-[#023020]"
+                      >
+                        <option value="6:00 AM">6:00 AM (Early Riser)</option>
+                        <option value="7:00 AM">7:00 AM</option>
+                        <option value="8:00 AM">8:00 AM</option>
+                        <option value="9:00 AM">9:00 AM</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="text-xs font-bold tracking-wider uppercase text-[#023020] mb-1.5 block">
+                        Night Routine Time
+                      </label>
+                      <select
+                        name="eveningTime"
+                        value={userData.eveningTime}
+                        onChange={handleInputChange}
+                        className="w-full px-3.5 py-3 bg-[#FAF9F6] border border-[#023020]/20 rounded-sm focus:outline-none focus:border-[#D4AF37] text-sm text-[#023020]"
+                      >
+                        <option value="8:00 PM">8:00 PM</option>
+                        <option value="9:00 PM">9:00 PM</option>
+                        <option value="10:00 PM">10:00 PM</option>
+                        <option value="11:00 PM">11:00 PM</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  {/* Skin Type */}
                   <div>
-                    <label className="text-[10px] font-black tracking-widest uppercase text-[#023020] mb-4 block text-center">Skin Type</label>
-                    <div className="grid grid-cols-3 gap-3">
-                      {['Dry', 'Oily', 'Normal', 'Combo', 'Sensitive'].map(type => (
+                    <label className="text-xs font-bold tracking-wider uppercase text-[#023020] mb-3 block">
+                      What is your skin type? *
+                    </label>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                      {[
+                        { label: 'Dry', val: 'dry' },
+                        { label: 'Oily', val: 'oily' },
+                        { label: 'Normal', val: 'normal' },
+                        { label: 'Oily & Dry (Combo)', val: 'combo' },
+                        { label: 'Sensitive', val: 'sensitive' }
+                      ].map(type => (
                         <button
-                          key={type}
+                          key={type.val}
                           type="button"
-                          onClick={() => setUserData({...userData, skinType: type.toLowerCase()})}
-                          className={`py-4 text-[10px] font-bold tracking-widest uppercase border-2 transition-all duration-300 ${userData.skinType === type.toLowerCase() ? 'bg-[#D4AF37] text-[#023020] border-[#D4AF37] shadow-lg scale-105' : 'border-[#023020]/10 text-[#023020]/50 hover:border-[#D4AF37]/50'}`}
+                          onClick={() => setUserData({...userData, skinType: type.val})}
+                          className={`py-3 px-2 text-xs font-bold tracking-wide rounded-sm border transition-all duration-200 ${
+                            userData.skinType === type.val 
+                              ? 'bg-[#023020] text-[#D4AF37] border-[#023020] shadow-md' 
+                              : 'bg-[#FAF9F6] border-[#023020]/15 text-[#023020]/80 hover:border-[#D4AF37]'
+                          }`}
                         >
-                          {type}
+                          {type.label}
                         </button>
                       ))}
                     </div>
+                    {errors.skinType && <p className="text-red-600 text-xs mt-1.5 font-medium">{errors.skinType}</p>}
                   </div>
 
+                  {/* Concerns */}
                   <div>
-                    <label className="text-[10px] font-black tracking-widest uppercase text-[#023020] mb-6 block text-center">Concerns</label>
-                    <div className="grid grid-cols-2 gap-4">
+                    <label className="text-xs font-bold tracking-wider uppercase text-[#023020] mb-3 block">
+                      What do you want to fix? (Select all that apply)
+                    </label>
+                    <div className="grid grid-cols-2 gap-3">
                       {[
-                        {v:'acne', l:'Acne'}, {v:'aging', l:'Aging'}, 
-                        {v:'darkSpots', l:'Dark Spots'}, {v:'redness', l:'Redness'}
-                      ].map(concern => (
-                        <label key={concern.v} className={`flex items-center justify-center p-4 border-2 cursor-pointer transition-all duration-300 ${userData.concerns.includes(concern.v) ? 'bg-[#023020] border-[#023020] text-[#D4AF37] shadow-xl' : 'border-[#023020]/5 text-[#023020]/60 hover:border-[#D4AF37]/30'}`}>
-                          <input type="checkbox" className="sr-only" value={concern.v} onChange={handleCheckboxChange} />
-                          <span className="text-[11px] font-bold tracking-widest uppercase">{concern.l}</span>
-                        </label>
-                      ))}
+                        { v: 'acne', l: 'Acne & Pimples' },
+                        { v: 'darkSpots', l: 'Dark Spots' },
+                        { v: 'aging', l: 'Fine Lines & Aging' },
+                        { v: 'redness', l: 'Dryness & Irritation' }
+                      ].map(concern => {
+                        const isChecked = userData.concerns.includes(concern.v);
+                        return (
+                          <label 
+                            key={concern.v} 
+                            className={`flex items-center justify-center p-3.5 border rounded-sm cursor-pointer transition-all duration-200 ${
+                              isChecked 
+                                ? 'bg-[#023020] border-[#023020] text-[#D4AF37] shadow-md' 
+                                : 'bg-[#FAF9F6] border-[#023020]/15 text-[#023020]/80 hover:border-[#D4AF37]'
+                            }`}
+                          >
+                            <input 
+                              type="checkbox" 
+                              className="sr-only" 
+                              value={concern.v} 
+                              checked={isChecked}
+                              onChange={handleCheckboxChange} 
+                            />
+                            <span className="text-xs font-bold">{concern.l}</span>
+                          </label>
+                        );
+                      })}
                     </div>
                   </div>
 
                   <button
                     type="submit"
                     disabled={isLoading}
-                    className="w-full bg-[#023020] text-[#D4AF37] py-6 font-bold text-[12px] tracking-[0.5em] uppercase hover:bg-[#05402a] transition-all shadow-[0_15px_30px_rgba(2,48,32,0.4)] disabled:opacity-50"
+                    className="w-full bg-[#023020] text-[#D4AF37] py-4 px-6 rounded-sm font-bold text-sm tracking-wider uppercase hover:bg-[#05402a] transition-all shadow-xl disabled:opacity-50"
                   >
-                    {isLoading ? "Consulting..." : "Generate Ritual"}
+                    {isLoading ? "Creating Your Plan..." : "Get My Weekly Timetable"}
                   </button>
                 </form>
               </div>
             ) : (
-              <div className="bg-[#023020] p-16 text-center rounded-sm shadow-2xl border-2 border-[#D4AF37]/40 relative">
-                <div className="w-24 h-24 border-2 border-[#D4AF37] rounded-full flex items-center justify-center mx-auto mb-10 shadow-[0_0_20px_rgba(212,175,55,0.4)]">
-                  <svg className="w-12 h-12 text-[#D4AF37]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" /></svg>
+              <div className="bg-[#023020] p-10 sm:p-14 text-center rounded-sm shadow-2xl border border-[#D4AF37]/40 relative">
+                <div className="w-20 h-20 border-2 border-[#D4AF37] rounded-full flex items-center justify-center mx-auto mb-6 shadow-[0_0_20px_rgba(212,175,55,0.3)]">
+                  <svg className="w-10 h-10 text-[#D4AF37]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
+                  </svg>
                 </div>
-                <h2 className="text-4xl font-serif text-white mb-6">Request Received</h2>
-                <p className="text-white/60 mb-10 font-light text-lg">Your bespoke 7-day ritual is being crafted for {userData.email}.</p>
-                <button onClick={() => setSubmitted(false)} className="text-[#D4AF37] border-b-2 border-[#D4AF37] pb-1 text-[11px] font-bold tracking-[0.3em] uppercase hover:text-white hover:border-white transition-all">New Consultation</button>
+                <span className="text-[#D4AF37] text-xs font-bold uppercase tracking-widest block mb-2">
+                  Asante, {userData.name}!
+                </span>
+                <h2 className="text-3xl font-serif text-white mb-4">Your Timetable is Ready</h2>
+                <p className="text-white/80 mb-8 text-sm leading-relaxed max-w-md mx-auto">
+                  We have sent your personal Monday-to-Sunday routine ({userData.morningTime} & {userData.eveningTime}) to <span className="text-[#D4AF37] font-semibold">{userData.email}</span>.
+                </p>
+                <button 
+                  onClick={() => setSubmitted(false)} 
+                  className="bg-[#D4AF37] text-[#023020] px-6 py-3 rounded-sm text-xs font-bold tracking-wider uppercase hover:bg-[#c49f2c] transition-all"
+                >
+                  Make Another Timetable
+                </button>
               </div>
             )}
           </div>

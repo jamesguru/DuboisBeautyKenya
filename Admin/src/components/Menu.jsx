@@ -1,20 +1,14 @@
 import {
   FaBox,
-  FaChartBar,
+  FaCalendarAlt,
   FaClipboard,
   FaClipboardList,
-  FaCog,
   FaElementor,
-  FaHdd,
   FaHome,
   FaSignOutAlt,
-  FaUser,
   FaUsers,
   FaDollarSign,
   FaGift,
-  FaPlus,
-  FaBoxOpen,
-  FaSearch,
   FaStethoscope
 } from 'react-icons/fa';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
@@ -32,6 +26,7 @@ const Menu = () => {
     { icon: FaDollarSign, label: 'Payments', path: '/payments', color: 'text-teal-500' },
     { icon: FaElementor, label: 'Banners', path: '/banners', color: 'text-indigo-500' },
     { icon: FaStethoscope, label: 'Skin Assessments', path: '/clinic', color: 'text-green-500' },
+    { icon: FaCalendarAlt, label: 'Skincare Timetables', path: '/skincare-timetables', color: 'text-amber-400' },
     { icon: FaClipboard, label: 'Tracking users', path: '/tracking', color: 'text-cyan-500' },
   ];
 

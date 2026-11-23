@@ -13,6 +13,7 @@ import Login from './pages/Login';
 import Payments from './pages/Payments';
 import Analytics from './pages/Analytics';
 import ClinicAssessments from './pages/Clinic';
+import AdminTimetables from './pages/Timetables';
 
 // Protected Route Component
 const ProtectedRoute = ({ children }) => {
@@ -46,6 +47,10 @@ function App () {
         {
           path: '/home',
           element: <Home />,
+        },
+        {
+          path: '/skincare-timetables',
+          element: <AdminTimetables />,
         },
         {
           path: '/users',

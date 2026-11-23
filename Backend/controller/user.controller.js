@@ -47,14 +47,15 @@ const getUser = asyncHandler(async (req, res) => {
 });
 
 // GET ALL USERS
-const getAllUsers = asyncHandler(async(req,res) =>{
-    const users = await User.find();
-    if(!users){
-        res.status(400);
-        throw new Error("Users were not feteched.")
-    }else{
-        res.status(200).json(users);
-    }
-})
+const getAllUsers = asyncHandler(async (req, res) => {
+  const users = await User.find().select("-password").sort({ createdAt: -1 });
+
+  if (!users) {
+    res.status(400);
+    throw new Error("Users were not fetched.");
+  }
+
+  res.status(200).json(users);
+});
 
 export {getAllUsers, getUser, deleteUser,updateUser};

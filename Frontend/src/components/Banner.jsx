@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from "react";
 import { userRequest } from "../requestMethods";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import { trackButtonClick } from "../utils/analytics";
 
 const Banner = () => {
@@ -21,36 +21,36 @@ const Banner = () => {
   const wheelRef = useRef(null);
   const navigate = useNavigate();
 
-  // Premium Banner Collections with descriptive narratives
+  // Clear, Welcoming Banner Slides
   const sliderBanners = [
     {
       img: "https://res.cloudinary.com/dap91fhxh/image/upload/v1780317002/Screenshot_from_2026-06-01_15-28-03_ynn9ap.png",
-      tag: "THE NEW ERA",
-      title: "Parisian Elegance Meets Scientific Precision",
+      tag: "NEW ARRIVALS",
+      title: "Healthy, Glowing Skin Made Simple",
     },
     {
       img: "https://res.cloudinary.com/dap91fhxh/image/upload/v1780237680/Gemini_Generated_Image_dukjb1dukjb1dukj_1_szohcf.png",
-      tag: "SIGNATURE COLLECTION",
-      title: "Curated Masterpieces For Skin Architecture",
+      tag: "TOP PICKS",
+      title: "Trusted Skincare Made for Melanin-Rich Skin",
     }
   ];
 
   const productCategories = [
-    { name: "ORGANIC", searchTerm: "organic", description: "Purely Natural" },
-    { name: "MAKEUP", searchTerm: "cosmetics", description: "Artistry in Beauty" },
-    { name: "HAIR CARE", searchTerm: "hair", description: "Crown of Luxury" },
-    { name: "BODY CARE", searchTerm: "body", description: "Total Rejuvenation" },
-    { name: "FRAGRANCE", searchTerm: "fragrance", description: "Scented Elegance" },
-    { name: "WELLNESS", searchTerm: "wellness", description: "Inner Radiance" },
-    { name: "MEN'S CARE", searchTerm: "men", description: "The Grooming Suite" },
-    { name: "SKINCARE", searchTerm: "skincare", description: "The Ritual of Glow" },
+    { name: "ORGANIC", searchTerm: "organic", description: "100% Natural Care" },
+    { name: "MAKEUP", searchTerm: "cosmetics", description: "Everyday Beauty" },
+    { name: "HAIR CARE", searchTerm: "hair", description: "Healthy Hair & Scalp" },
+    { name: "BODY CARE", searchTerm: "body", description: "Smooth, Soft Skin" },
+    { name: "FRAGRANCE", searchTerm: "fragrance", description: "Signature Scents" },
+    { name: "WELLNESS", searchTerm: "wellness", description: "Glow From Within" },
+    { name: "MEN'S CARE", searchTerm: "men", description: "Men's Grooming" },
+    { name: "SKINCARE", searchTerm: "skincare", description: "Daily Face Care" },
   ];
 
   const defaultTitleOptions = [
-    "GOOD FOR SKIN",
-    "PREMIUM QUALITY",
-    "NATURAL BEAUTY",
-    "VISIBLE RESULTS"
+    "SAFE FOR MELANIN SKIN",
+    "REAL VISIBLE RESULTS",
+    "DOCTOR RECOMMENDED",
+    "GENTLE & EFFECTIVE"
   ];
 
   useEffect(() => {
@@ -61,7 +61,7 @@ const Banner = () => {
         setIsLoading(false);
       } catch (error) {
         setBannerData({
-          subtitle: "A WEEKLY RITUAL PLAN FOR FLAWLESS SKIN",
+          subtitle: "WELCOME TO DUBOIS BEAUTY KENYA",
           titleOptions: defaultTitleOptions,
         });
         setIsLoading(false);
@@ -122,41 +122,40 @@ const Banner = () => {
       const discoveryIndex = Math.floor(Math.random() * productCategories.length);
       setDiscovery(productCategories[discoveryIndex]);
       setShowDiscovery(true);
-      setTimeout(() => navigate(`/products/${productCategories[discoveryIndex].searchTerm}`), 3500);
+      setTimeout(() => navigate(`/products/${productCategories[discoveryIndex].searchTerm}`), 3000);
     }, 6000);
   };
 
   if (isLoading) return <div className="h-screen bg-[#023020] animate-pulse" />;
 
   return (
-    <section className="relative w-full min-h-screen bg-[#faf8f5] overflow-hidden flex items-center pt-24 pb-24">
-      {/* Structural Gold Axis Divider */}
+    <section className="relative w-full min-h-screen bg-[#faf8f5] overflow-hidden flex items-center pt-28 pb-20">
+      {/* Subtle Gold Top Divider */}
       <div className="absolute top-0 left-0 w-full h-[1px] bg-gradient-to-r from-transparent via-[#D4AF37] to-transparent z-50 opacity-40" />
 
-      {/* High-Fidelity Marble Background Layer */}
+      {/* Subtle Background Pattern */}
       <div className="absolute inset-0 opacity-[0.25] pointer-events-none bg-[url('https://www.transparenttextures.com/patterns/white-diamond.png')]" />
 
-      <div className="max-w-[1440px] mx-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-16 lg:gap-8 items-center px-6 lg:px-12 relative z-10">
+      <div className="max-w-[1440px] mx-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center px-6 lg:px-12 relative z-10">
         
-        {/* PART 1: THE CULMINATING EDITORIAL SHOWCASE (7 Columns) */}
+        {/* PART 1: MAIN SHOWCASE & QUICK ACTIONS (7 Columns) */}
         <div className="lg:col-span-7 flex flex-col justify-center w-full h-full">
-          {/* Subtle upper badge alignment marker */}
-          <div className="flex items-center space-x-4 opacity-80 pl-1 mb-6">
-            <span className="text-[#D4AF37] text-[10px] font-bold tracking-[0.5em] uppercase">
-              {bannerData?.subtitle || "L'ATELIER DUBOIS"}
+          {/* Welcome Tag */}
+          <div className="flex items-center space-x-3 opacity-90 pl-1 mb-4">
+            <span className="text-[#D4AF37] text-xs font-bold tracking-[0.25em] uppercase">
+              {bannerData?.subtitle || "KARIBU • DUBOIS BEAUTY KENYA"}
             </span>
-            <div className="w-12 h-[1px] bg-[#D4AF37]/40" />
+            <div className="w-10 h-[1px] bg-[#D4AF37]/50" />
           </div>
 
-          {/* Slider Base Container (Completely border-free layout) */}
-          <div className="relative w-full aspect-[4/3] sm:aspect-[16/10] overflow-hidden shadow-[0_30px_70px_rgba(2,48,32,0.12)] rounded-sm bg-[#023020]">
+          {/* Image Slider */}
+          <div className="relative w-full aspect-[4/3] sm:aspect-[16/10] overflow-hidden shadow-[0_25px_60px_rgba(2,48,32,0.15)] rounded-sm bg-[#023020]">
             {sliderBanners.map((slide, idx) => (
               <div
                 key={idx}
-                className={`absolute inset-0 transition-all duration-[1200ms] cubic-bezier(0.25, 1, 0.5, 1)
+                className={`absolute inset-0 transition-all duration-[1200ms] ease-out
                   ${idx === currentSlide ? "opacity-100 scale-100 z-10" : "opacity-0 scale-105 z-0"}`}
               >
-                {/* Full-bleed responsive image layer */}
                 <div 
                   className="absolute inset-0 bg-cover bg-center transition-transform duration-[8000ms] ease-out"
                   style={{ 
@@ -165,61 +164,82 @@ const Banner = () => {
                   }}
                 />
                 
-                {/* Balanced Linear Vignette */}
+                {/* Gradient Overlay */}
                 <div className="absolute inset-0 bg-gradient-to-t from-[#023020]/90 via-[#023020]/30 to-transparent" />
                 
-                {/* Typography Overlay */}
-                <div className="absolute bottom-0 left-0 w-full p-8 md:p-12 space-y-3 transform translation-all duration-700">
-                  <span className="inline-block text-[#D4AF37] text-[9px] font-black tracking-[0.3em] uppercase bg-black/20 backdrop-blur-sm px-3 py-1 border border-[#D4AF37]/20">
+                {/* Slide Text & Action Buttons */}
+                <div className="absolute bottom-0 left-0 w-full p-6 sm:p-10 space-y-4">
+                  <span className="inline-block text-[#D4AF37] text-[10px] font-bold tracking-[0.25em] uppercase bg-[#023020]/80 backdrop-blur-sm px-3 py-1 border border-[#D4AF37]/30 rounded-sm">
                     {slide.tag}
                   </span>
-                  <h3 className="text-xl md:text-3xl font-serif font-bold text-white max-w-xl leading-tight">
+                  <h1 className="text-2xl sm:text-3xl md:text-4xl font-serif font-bold text-white max-w-xl leading-tight">
                     {slide.title}
-                  </h3>
+                  </h1>
+                  <div className="flex flex-wrap gap-3 pt-1">
+                    <Link
+                      to="/products/skincare"
+                      onClick={() => trackButtonClick && trackButtonClick("Banner Shop Skincare")}
+                      className="bg-[#D4AF37] text-[#023020] px-6 py-3 rounded-sm text-xs font-bold uppercase tracking-wider hover:bg-[#c49f2c] transition-all shadow-md"
+                    >
+                      Shop Skincare
+                    </Link>
+                    <Link
+                      to="/skin-clinic"
+                      onClick={() => trackButtonClick && trackButtonClick("Banner Skin Clinic")}
+                      className="bg-[#023020]/90 text-white border border-[#D4AF37]/60 px-6 py-3 rounded-sm text-xs font-bold uppercase tracking-wider hover:bg-[#023020] hover:text-[#D4AF37] transition-all"
+                    >
+                      Ask a Skin Doctor
+                    </Link>
+                  </div>
                 </div>
               </div>
             ))}
 
-            {/* Contemporary Slide Progress Rails */}
-            <div className="absolute top-8 left-8 z-20 flex items-center space-x-3 bg-black/10 backdrop-blur-md p-2 rounded-sm border border-white/5">
+            {/* Slide Progress Indicators */}
+            <div className="absolute top-6 left-6 z-20 flex items-center space-x-2.5 bg-black/20 backdrop-blur-md p-2 rounded-sm border border-white/10">
               {sliderBanners.map((_, idx) => (
                 <button
                   key={idx}
                   onClick={() => setCurrentSlide(idx)}
                   className="relative group flex items-center focus:outline-none"
-                  aria-label={`Maps to slide ${idx + 1}`}
+                  aria-label={`Go to slide ${idx + 1}`}
                 >
-                  <div className={`h-[2px] rounded-full transition-all duration-500 ${
-                    idx === currentSlide ? "w-12 bg-[#D4AF37]" : "w-4 bg-white/30 group-hover:bg-white/60"
+                  <div className={`h-[2.5px] rounded-full transition-all duration-500 ${
+                    idx === currentSlide ? "w-10 bg-[#D4AF37]" : "w-4 bg-white/40 group-hover:bg-white/70"
                   }`} />
                 </button>
               ))}
             </div>
           </div>
 
-          {/* Dynamic Typographic Context Section */}
-          <div className="w-full flex items-center justify-between border-t border-[#023020]/5 pt-6 pl-1 mt-6">
-            <h2 className="text-xl md:text-2xl font-serif font-medium text-[#023020] min-h-[36px] flex items-center">
-              <span className="italic opacity-40 mr-3 text-sm tracking-[0.3em] font-sans uppercase">PHILOSOPHY:</span>
-              <span className="text-[#D4AF37] tracking-wider font-semibold">{displayedTitle}</span>
-              <span className="inline-block w-[1.5px] h-5 bg-[#D4AF37] ml-2 animate-blink align-middle" />
+          {/* Dynamic Promise Bar */}
+          <div className="w-full flex flex-col sm:flex-row sm:items-center justify-between border-t border-[#023020]/10 pt-5 pl-1 mt-5 gap-3">
+            <h2 className="text-lg md:text-xl font-serif font-medium text-[#023020] min-h-[32px] flex items-center">
+              <span className="mr-2.5 text-xs font-bold tracking-wider text-[#023020]/60 font-sans uppercase">
+                OUR PROMISE:
+              </span>
+              <span className="text-[#D4AF37] tracking-wide font-bold">{displayedTitle}</span>
+              <span className="inline-block w-[2px] h-5 bg-[#D4AF37] ml-1.5 animate-blink align-middle" />
             </h2>
           </div>
         </div>
 
-        {/* PART 2: THE COMPREHENSIVE DYNAMIC DESIGN WHEEL (5 Columns) */}
-        <div className="hidden lg:col-span-5 lg:flex flex-col items-center justify-center w-full h-full pl-6 self-center">
-          {/* Alignment structural offset space matching left layouts */}
-          <div className="w-full h-4 mb-6 hidden lg:block" />
+        {/* PART 2: INTERACTIVE CATEGORY WHEEL (5 Columns) */}
+        <div className="hidden lg:col-span-5 lg:flex flex-col items-center justify-center w-full h-full pl-6 self-center relative">
+          <div className="w-full text-center mb-4">
+            <span className="text-xs font-bold uppercase tracking-widest text-[#023020]/60">
+              Not sure where to start?
+            </span>
+          </div>
           
-          <div className="relative w-[420px] h-[420px] xl:w-[460px] xl:h-[460px]">
-            {/* Outer Subtle Radial Pulsing Halo */}
-            <div className="absolute inset-[-20px] rounded-full border border-[#D4AF37]/10 animate-pulse pointer-events-none" />
+          <div className="relative w-[400px] h-[400px] xl:w-[440px] xl:h-[440px]">
+            {/* Outer Ring */}
+            <div className="absolute inset-[-16px] rounded-full border border-[#D4AF37]/20 pointer-events-none" />
             
-            {/* The Main High-End Dial */}
+            {/* Spinning Wheel */}
             <div 
               ref={wheelRef}
-              className="w-full h-full rounded-full border-[14px] border-[#D4AF37] shadow-[0_35px_90px_rgba(212,175,55,0.18)] overflow-hidden bg-white relative"
+              className="w-full h-full rounded-full border-[12px] border-[#D4AF37] shadow-[0_25px_70px_rgba(2,48,32,0.18)] overflow-hidden bg-white relative"
             >
               {productCategories.map((category, index) => {
                 const rotation = (index / productCategories.length) * 360;
@@ -230,12 +250,12 @@ const Banner = () => {
                     style={{
                       transform: `rotate(${rotation}deg)`,
                       background: index % 2 === 0 ? "#ffffff" : "#faf6f0",
-                      borderLeft: "1px solid rgba(212,175,55,0.12)"
+                      borderLeft: "1px solid rgba(212,175,55,0.18)"
                     }}
                   >
                     <span 
-                      className="absolute top-14 left-6 text-[10px] font-bold text-[#023020] tracking-[0.25em] uppercase -rotate-45 block whitespace-nowrap"
-                      style={{ transform: `rotate(${(360/productCategories.length)/2}deg)` }}
+                      className="absolute top-14 left-5 text-[10px] font-bold text-[#023020] tracking-[0.18em] uppercase block whitespace-nowrap"
+                      style={{ transform: `rotate(${(360 / productCategories.length) / 2}deg)` }}
                     >
                       {category.name}
                     </span>
@@ -243,46 +263,50 @@ const Banner = () => {
                 );
               })}
 
-              {/* Center Core Identity Disk */}
+              {/* Center Hub */}
               <div className="absolute inset-[33%] bg-[#023020] rounded-full border-[3px] border-[#D4AF37] flex flex-col items-center justify-center shadow-2xl z-10">
                 <span className="text-[#D4AF37] font-serif text-4xl xl:text-5xl font-bold leading-none select-none tracking-tight">DB</span>
-                <div className="w-10 h-[0.5px] bg-[#D4AF37]/30 my-2" />
-                <span className="text-[#D4AF37]/70 text-[8px] tracking-[0.4em] font-black uppercase select-none">Rituals</span>
+                <div className="w-10 h-[1px] bg-[#D4AF37]/40 my-1.5" />
+                <span className="text-[#D4AF37]/80 text-[9px] tracking-[0.25em] font-bold uppercase select-none">Explore</span>
               </div>
             </div>
 
-            {/* Micro Needle Pointer Architecture */}
-            <div className="absolute -top-4 left-1/2 -translate-x-1/2 z-30 pointer-events-none filter drop-shadow-[0_4px_6px_rgba(0,0,0,0.15)]">
+            {/* Top Pointer Arrow */}
+            <div className="absolute -top-4 left-1/2 -translate-x-1/2 z-30 pointer-events-none filter drop-shadow-[0_4px_6px_rgba(0,0,0,0.2)]">
               <div className="w-0 h-0 border-l-[14px] border-l-transparent border-r-[14px] border-r-transparent border-t-[26px] border-t-[#D4AF37]" />
             </div>
 
-            {/* Action Trigger Button */}
+            {/* Spin Button */}
             <button
               onClick={startSpin}
               disabled={isSpinning}
-              className={`absolute -bottom-14 left-1/2 -translate-x-1/2 whitespace-nowrap px-12 py-5 rounded-full font-bold tracking-[0.35em] text-[9px] transition-all duration-500 shadow-xl uppercase border border-[#D4AF37]/40 ${
+              className={`absolute -bottom-14 left-1/2 -translate-x-1/2 whitespace-nowrap px-10 py-4 rounded-full font-bold tracking-wider text-xs transition-all duration-300 shadow-xl uppercase border border-[#D4AF37]/50 ${
                 isSpinning 
-                ? "bg-gray-100 text-gray-400 border-transparent cursor-not-allowed" 
-                : "bg-[#023020] text-[#D4AF37] hover:bg-[#05402a] hover:tracking-[0.4em] hover:shadow-[0_20px_40px_rgba(2,48,32,0.25)]"
+                ? "bg-gray-200 text-gray-500 border-transparent cursor-not-allowed" 
+                : "bg-[#023020] text-[#D4AF37] hover:bg-[#05402a] hover:scale-105"
               }`}
             >
-              {isSpinning ? "Consulting Essence..." : "Spin to Unveil Your Ritual"}
+              {isSpinning ? "Spinning..." : "Spin to Pick a Category"}
             </button>
           </div>
 
-          {/* Reveal Result Module Container - Floating Absolute Overlay */}
-          {showDiscovery && (
-            <div className="absolute top-[108%] bg-[#023020] border border-[#D4AF37]/40 p-5 text-center animate-fade-in shadow-[0_25px_50px_rgba(0,0,0,0.2)] min-w-[240px] rounded-sm z-40">
-              <span className="text-[#D4AF37] text-[8px] tracking-[0.4em] font-bold block mb-1 uppercase">Destiny Met</span>
-              <h3 className="text-white font-serif italic text-lg mb-1">{discovery.description}</h3>
-              <p className="text-[#D4AF37] tracking-[0.3em] font-bold text-[10px] uppercase">{discovery.name}</p>
+          {/* Result Popup */}
+          {showDiscovery && discovery && (
+            <div className="absolute -bottom-32 bg-[#023020] border border-[#D4AF37] p-4 text-center animate-fade-in shadow-2xl min-w-[240px] rounded-sm z-40">
+              <span className="text-[#D4AF37] text-[10px] tracking-widest font-bold block mb-1 uppercase">
+                We Picked For You!
+              </span>
+              <h3 className="text-white font-serif text-lg mb-0.5">{discovery.description}</h3>
+              <p className="text-[#D4AF37] tracking-wider font-bold text-xs uppercase">
+                Opening {discovery.name}...
+              </p>
             </div>
           )}
         </div>
 
       </div>
 
-      <style jsx>{`
+      <style>{`
         @keyframes blink {
           50% { opacity: 0; }
         }
@@ -294,7 +318,7 @@ const Banner = () => {
           to { opacity: 1; transform: translateY(0); }
         }
         .animate-fade-in {
-          animation: fade-in 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+          animation: fade-in 0.5s ease-out forwards;
         }
       `}</style>
     </section>
