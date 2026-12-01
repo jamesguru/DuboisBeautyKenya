@@ -4,23 +4,177 @@ import {
   FaCalendarAlt, FaSun, FaMoon, FaDownload, FaCheckCircle,
   FaShoppingBag, FaWhatsapp, FaRedo, FaShieldAlt, FaListOl,
   FaThumbtack, FaExclamationCircle, FaUserPlus, FaTimes,
-  FaShareAlt, FaCopy, FaCheck, FaFacebookF
+  FaShareAlt, FaCopy, FaCheck, FaFacebookF, FaTint, FaFlask,
+  FaHeart, FaUmbrellaBeach, FaClock
 } from "react-icons/fa";
 import { userRequest } from "../requestMethods";
+
+// Explicit 4-step guide tailored by skin type so users know what to choose and why
+const SKIN_TYPE_4_STEP_GUIDE = {
+  oily: {
+    label: "Oily Skin",
+    overview:
+      "Oily skin produces extra sebum that can clog pores and cause shine or breakouts. Your 4-step routine clears excess oil without stripping your skin.",
+    steps: {
+      1: {
+        title: "Step 1: Cleansing (Deep Pore & Oil Control)",
+        why: "Clears excess sebum, sweat, and pore buildup without leaving skin tight.",
+        idealForYou: "Activated charcoal black soap or salicylic acid gel cleansers."
+      },
+      2: {
+        title: "Step 2: Serums (Pore Refining & Shine Control)",
+        why: "Unclogs blackheads, balances oil glands, and fades post-acne marks.",
+        idealForYou: "Salicylic Acid (BHA) for pores and Niacinamide (5%–10%) for shine."
+      },
+      3: {
+        title: "Step 3: Moisturizing (Oil-Free Lightweight Hydration)",
+        why: "Skipping moisturizer makes oily skin produce even more oil. A light cream keeps it calm.",
+        idealForYou: "Aloe Vera or lightweight Ceramide creams."
+      },
+      4: {
+        title: "Step 4: Sun Protection (Daily SPF 50+ Shield)",
+        why: "Stops UV rays from darkening pimple marks and thickening excess oil.",
+        idealForYou: "Non-greasy, fast-absorbing SPF 50+ lotion every morning."
+      }
+    }
+  },
+  dry: {
+    label: "Dry Skin",
+    overview:
+      "Dry skin lacks natural oils and water, causing tightness, flakiness, or dullness. Your 4-step routine locks in deep moisture and repairs your barrier.",
+    steps: {
+      1: {
+        title: "Step 1: Cleansing (Gentle & Non-Stripping)",
+        why: "Removes dirt and sunscreen while keeping your natural protective oils intact.",
+        idealForYou: "Nourishing avocado cleansing oils or gentle hydrating washes."
+      },
+      2: {
+        title: "Step 2: Serums (Deep Water-Binding Hydration)",
+        why: "Pulls moisture deep into dehydrated skin so it looks plump and smooth.",
+        idealForYou: "Hyaluronic Acid (3%) and Ceramide + Vitamin B5 serums."
+      },
+      3: {
+        title: "Step 3: Moisturizing (Rich Barrier Repair)",
+        why: "Seals in your serum and stops moisture from evaporating overnight.",
+        idealForYou: "Ceramide + Centella repair creams."
+      },
+      4: {
+        title: "Step 4: Sun Protection (Hydrating SPF 50+)",
+        why: "Protects dry skin from sun-induced fine lines and moisture loss.",
+        idealForYou: "Moisturizing Vitamin C + Hyaluronic or Aloe Vera SPF 50+."
+      }
+    }
+  },
+  combination: {
+    label: "Combination Skin",
+    overview:
+      "Combination skin has an oily T-zone (forehead, nose, chin) and normal-to-dry cheeks. Your 4-step routine balances both zones effortlessly.",
+    steps: {
+      1: {
+        title: "Step 1: Cleansing (Balanced Refresh)",
+        why: "Lifts T-zone oil and daily dust while keeping cheeks soft and comfortable.",
+        idealForYou: "Gentle cleansing oils or pH-balanced daily cleansers."
+      },
+      2: {
+        title: "Step 2: Serums (Multi-Zone Tone & Pore Care)",
+        why: "Refines T-zone pores while brightening and hydrating drier cheek areas.",
+        idealForYou: "Niacinamide (5%–10%), Vitamin C, or Hyaluronic Acid serums."
+      },
+      3: {
+        title: "Step 3: Moisturizing (Flexible Barrier Support)",
+        why: "Gives even hydration across cheeks and T-zone without heavy pore clogging.",
+        idealForYou: "Ceramide + Centella or Aloe Vera lightweight face creams."
+      },
+      4: {
+        title: "Step 4: Sun Protection (Lightweight Daily SPF 50+)",
+        why: "Protects uneven tone and keeps dark marks from getting darker.",
+        idealForYou: "Lightweight, zero-white-cast SPF 50+ every morning."
+      }
+    }
+  },
+  normal: {
+    label: "Normal Skin",
+    overview:
+      "Normal skin is naturally balanced. Your 4-step routine keeps your glow steady, prevents dark spots, and slows early aging.",
+    steps: {
+      1: {
+        title: "Step 1: Cleansing (Daily Fresh Start)",
+        why: "Clears sweat, dust, and sunscreen so your serum absorbs cleanly.",
+        idealForYou: "Gentle daily cleansing oils or mild facial cleansers."
+      },
+      2: {
+        title: "Step 2: Serums (Glow & Targeted Care)",
+        why: "Boosts brightness, evens tone, and supports collagen renewal at night.",
+        idealForYou: "Vitamin C / Niacinamide by day and Retinol or Hyaluronic Acid at night."
+      },
+      3: {
+        title: "Step 3: Moisturizing (Daily Lock-In)",
+        why: "Keeps your skin barrier resilient through changing weather.",
+        idealForYou: "Aloe Vera or Ceramide daily face creams."
+      },
+      4: {
+        title: "Step 4: Sun Protection (Essential Daily SPF 50+)",
+        why: "The #1 step to prevent wrinkles and sun-induced dark spots.",
+        idealForYou: "Broad-spectrum SPF 50+ every single morning."
+      }
+    }
+  },
+  sensitive: {
+    label: "Sensitive Skin",
+    overview:
+      "Sensitive skin reacts easily to harsh scrubs or strong acids. Your 4-step routine focuses on calm, barrier-strengthening ingredients that soothe redness.",
+    steps: {
+      1: {
+        title: "Step 1: Cleansing (Ultra-Gentle & Soothing)",
+        why: "Cleanses without friction or harsh foam that triggers stinging or redness.",
+        idealForYou: "Soothing avocado cleansing oils or gentle mild cleansers."
+      },
+      2: {
+        title: "Step 2: Serums (Barrier Calming & Gentle Care)",
+        why: "Repairs micro-damage and calms irritation instead of over-exfoliating.",
+        idealForYou: "Ceramide + Vitamin B5 (5%) or Hyaluronic Acid serums."
+      },
+      3: {
+        title: "Step 3: Moisturizing (Centella & Ceramide Shield)",
+        why: "Rebuilds a delicate skin barrier and locks out environmental irritants.",
+        idealForYou: "Ceramide + Centella Repair Cream or pure Aloe Vera cream."
+      },
+      4: {
+        title: "Step 4: Sun Protection (Soothing SPF 50+)",
+        why: "Sun exposure is a top trigger for redness and sensitivity flare-ups.",
+        idealForYou: "Aloe Vera Soothing & Moisturizing Sun Cream SPF 50+."
+      }
+    }
+  }
+};
+
+const CONCERN_SERUM_NOTES = {
+  darkSpots:
+    "For Dark Spots & Uneven Tone: Look for Niacinamide (5%–10% + TXA), Vitamin C, or Kojic Acid serums paired with daily morning SPF 50+.",
+  acne:
+    "For Acne & Pimples: Salicylic Acid Pore Refining Serum and Niacinamide unclog pores and calm breakouts.",
+  dryness:
+    "For Dry / Dehydrated Skin: Hyaluronic Acid (3%) and Ceramide B5 Serums pull water back into tight skin immediately after cleansing.",
+  oiliness:
+    "For Excess Shine / Oil: Niacinamide and Salicylic Acid serums regulate excess oil and visibly refine pores.",
+  aging:
+    "For Fine Lines & Aging: Retinol serums at night boost collagen renewal while Vitamin C and SPF 50+ protect firmness by day.",
+  redness:
+    "For Redness & Sensitive Skin: Ceramide B5 and Centella-based formulas calm irritation and strengthen your skin barrier."
+};
 
 const SkincareTimetable = () => {
   const navigate = useNavigate();
 
   const [formData, setFormData] = useState({
     name: "",
-    email: "",
-    phone: "",
     skinType: "combination",
     concerns: ["darkSpots"],
     morningTime: "07:00 AM",
     eveningTime: "09:00 PM"
   });
 
+  const [showCustomTimes, setShowCustomTimes] = useState(false);
   const [loading, setLoading] = useState(false);
   const [loadingProgress, setLoadingProgress] = useState(0);
   const [loadingStage, setLoadingStage] = useState("");
@@ -33,7 +187,7 @@ const SkincareTimetable = () => {
   const skinTypeOptions = [
     { id: "dry", label: "Dry Skin", desc: "Feels tight, flaky, or ashy" },
     { id: "oily", label: "Oily Skin", desc: "Shiny face & visible pores" },
-    { id: "combination", label: "Combination", desc: "Oily forehead/nose, dry cheeks" },
+    { id: "combination", label: "Combination", desc: "Oily T-zone, dry cheeks" },
     { id: "normal", label: "Normal", desc: "Balanced & calm" },
     { id: "sensitive", label: "Sensitive", desc: "Reacts easily to strong products" }
   ];
@@ -46,19 +200,6 @@ const SkincareTimetable = () => {
     { id: "aging", label: "Fine Lines & Aging" },
     { id: "redness", label: "Redness & Sensitive Skin" }
   ];
-
-  // Format Kenyan phone numbers with 254 prefix
-  const formatKenyanPhone = (raw = "") => {
-    let cleaned = String(raw).replace(/\D/g, "");
-    if (cleaned.startsWith("0")) cleaned = "254" + cleaned.slice(1);
-    if (cleaned.length > 12) cleaned = cleaned.slice(0, 12);
-    return cleaned;
-  };
-
-  const handlePhoneChange = (e) => {
-    const formatted = formatKenyanPhone(e.target.value);
-    setFormData((prev) => ({ ...prev, phone: formatted }));
-  };
 
   const toggleConcern = (id) => {
     setFormData((prev) => {
@@ -73,19 +214,18 @@ const SkincareTimetable = () => {
     });
   };
 
-  // Run API request + guaranteed 5-second loading experience (without scrolling to top)
+  // Instant 1-click generation (no forced registration wall)
   const handleSubmit = async (e) => {
     e.preventDefault();
     setErrorMsg("");
     setLoading(true);
     setLoadingProgress(0);
-    setLoadingStage("Analyzing your skin type & goals...");
+    setLoadingStage("Matching Cleansers, Serums, Moisturizers & SPF...");
 
     const stages = [
-      { at: 1000, pct: 25, text: "Selecting clinically safe ingredients for your skin..." },
-      { at: 2200, pct: 55, text: "Checking live stock availability in Dubois Beauty..." },
-      { at: 3600, pct: 82, text: "Building your Monday–Sunday cheat sheet..." },
-      { at: 4600, pct: 96, text: "Stamping Dubois Beauty official watermark..." }
+      { at: 700, pct: 35, text: "Selecting serums for your skin type & goals..." },
+      { at: 1500, pct: 70, text: "Checking live stock in Dubois Beauty..." },
+      { at: 2300, pct: 95, text: "Building your 4-step Monday–Sunday chart..." }
     ];
 
     const timers = stages.map((s) =>
@@ -95,17 +235,23 @@ const SkincareTimetable = () => {
       }, s.at)
     );
 
-    const fiveSecondDelay = new Promise((resolve) => setTimeout(resolve, 5000));
+    const smoothDelay = new Promise((resolve) => setTimeout(resolve, 2800));
 
+    const cleanName = formData.name.trim() || "Glow Getter";
     const payload = {
-      ...formData,
-      phone: formatKenyanPhone(formData.phone)
+      name: cleanName,
+      email: "guest@duboisbeauty.co.ke",
+      phone: "",
+      skinType: formData.skinType,
+      concerns: formData.concerns,
+      morningTime: formData.morningTime,
+      eveningTime: formData.eveningTime
     };
 
     try {
       const [res] = await Promise.all([
         userRequest.post("/timetable", payload),
-        fiveSecondDelay
+        smoothDelay
       ]);
 
       setLoadingProgress(100);
@@ -131,15 +277,13 @@ const SkincareTimetable = () => {
     }
   };
 
-  // Redirect to /create-account with user details prefilled
+  // Redirect to /create-account with user name prefilled
   const handleGoToCreateAccount = () => {
     if (!result) return;
     setShowPostDownloadModal(false);
     navigate("/create-account", {
       state: {
-        prefillName: result.client.name,
-        prefillEmail: result.client.email,
-        prefillPhone: formatKenyanPhone(result.client.phone),
+        prefillName: result.client.name !== "Glow Getter" ? result.client.name : "",
         timetableId: result.timetableId
       }
     });
@@ -150,8 +294,8 @@ const SkincareTimetable = () => {
     const shareUrl = window.location.href;
     if (!result) {
       return {
-        title: "Free 7-Day Skincare Timetable — Dubois Beauty",
-        text: "Create your own personalized 7-Day Skincare Routine Timetable for free on Dubois Beauty!",
+        title: "Free 4-Step 7-Day Skincare Timetable — Dubois Beauty",
+        text: "Build your personalized 4-Step Skincare Routine Timetable for free on Dubois Beauty!",
         url: shareUrl
       };
     }
@@ -159,20 +303,21 @@ const SkincareTimetable = () => {
     const { client, routine } = result;
     const steps = routine.recommendedSteps;
     const summaryText = [
-      `My 7-Day Skincare Routine by Dubois Beauty (${client.skinType.toUpperCase()} Skin):`,
-      `• Morning (${routine.morningTime}): ${steps.cleanser?.title} -> ${steps.moisturizer?.title} -> ${steps.sunscreen?.title}`,
-      `• Night (${routine.eveningTime}): ${steps.cleanser?.title} -> ${steps.serums?.[0]?.title || "Serum"} -> ${steps.moisturizer?.title}`,
-      `Create your own free skincare timetable here: ${shareUrl}`
+      `My 4-Step Skincare Routine by Dubois Beauty (${client.skinType.toUpperCase()} Skin):`,
+      `1. Cleanse: ${steps.cleanser?.title}`,
+      `2. Serum: ${steps.serums?.map((s) => s.title).join(" / ") || "Targeted Serum"}`,
+      `3. Moisturize: ${steps.moisturizer?.title}`,
+      `4. Sun Protection (AM): ${steps.sunscreen?.title}`,
+      `Create your own free 4-step skincare timetable here: ${shareUrl}`
     ].join("\n");
 
     return {
-      title: `${client.name}'s 7-Day Skincare Timetable — Dubois Beauty`,
+      title: `${client.name}'s 4-Step Skincare Timetable — Dubois Beauty`,
       text: summaryText,
       url: shareUrl
     };
   };
 
-  // Copy routine summary + link to clipboard
   const handleCopyShareText = async () => {
     const { text } = getShareContent();
     try {
@@ -180,7 +325,6 @@ const SkincareTimetable = () => {
       setCopiedShare(true);
       setTimeout(() => setCopiedShare(false), 3000);
     } catch (err) {
-      // Fallback for older browsers
       const textArea = document.createElement("textarea");
       textArea.value = text;
       document.body.appendChild(textArea);
@@ -192,37 +336,88 @@ const SkincareTimetable = () => {
     }
   };
 
-  // Native Web Share API (opens phone share sheet on iOS/Android, falls back to copy on desktop)
   const handleNativeShare = async () => {
     const { title, text, url } = getShareContent();
     if (navigator.share) {
       try {
         await navigator.share({ title, text, url });
       } catch (err) {
-        // User cancelled native share sheet
+        // User cancelled share sheet
       }
     } else {
       handleCopyShareText();
     }
   };
 
-  // Returns all clinically recommended products (showing Out of Stock if not in DB)
+  // Returns all clinically recommended products organized by the 4 steps
   const getAllRoutineProducts = () => {
     if (!result?.routine?.recommendedSteps) return [];
     const { cleanser, serums, moisturizer, sunscreen } = result.routine.recommendedSteps;
-    const allSteps = [cleanser, ...(serums || []), moisturizer, sunscreen];
 
-    return allSteps
-      .filter((step) => step && step.product)
-      .map((step, index) => ({
-        ...step.product,
-        key: step.product._id || `clinical-${index}`,
-        roleLabel: step.step,
-        usageTip: step.usage
-      }));
+    const structuredSteps = [
+      cleanser && { ...cleanser, stepBadge: "Step 1 • Cleansing" },
+      ...(serums || []).map((s) => ({ ...s, stepBadge: "Step 2 • Serum" })),
+      moisturizer && { ...moisturizer, stepBadge: "Step 3 • Moisturizing" },
+      sunscreen && { ...sunscreen, stepBadge: "Step 4 • Sun Protection" }
+    ].filter((step) => step && step.product);
+
+    return structuredSteps.map((step, index) => ({
+      ...step.product,
+      key: step.product._id || `clinical-${index}`,
+      roleLabel: step.stepBadge,
+      usageTip: step.usage
+    }));
   };
 
-  // Build step-by-step application procedure
+  // Build explicit 4-step breakdown tailored to user's skin type + matched products
+  const getFourStepSkinGuide = () => {
+    if (!result) return null;
+    const skinKey = (result.client.skinType || "combination").toLowerCase();
+    const guide = SKIN_TYPE_4_STEP_GUIDE[skinKey] || SKIN_TYPE_4_STEP_GUIDE.combination;
+    const steps = result.routine.recommendedSteps;
+
+    return {
+      ...guide,
+      cards: [
+        {
+          number: "01",
+          icon: <FaTint />,
+          title: guide.steps[1].title,
+          why: guide.steps[1].why,
+          idealForYou: guide.steps[1].idealForYou,
+          matchedProducts: steps.cleanser?.product ? [steps.cleanser.product] : []
+        },
+        {
+          number: "02",
+          icon: <FaFlask />,
+          title: guide.steps[2].title,
+          why: guide.steps[2].why,
+          idealForYou: guide.steps[2].idealForYou,
+          matchedProducts: (steps.serums || [])
+            .map((s) => s.product)
+            .filter(Boolean)
+        },
+        {
+          number: "03",
+          icon: <FaHeart />,
+          title: guide.steps[3].title,
+          why: guide.steps[3].why,
+          idealForYou: guide.steps[3].idealForYou,
+          matchedProducts: steps.moisturizer?.product ? [steps.moisturizer.product] : []
+        },
+        {
+          number: "04",
+          icon: <FaUmbrellaBeach />,
+          title: guide.steps[4].title,
+          why: guide.steps[4].why,
+          idealForYou: guide.steps[4].idealForYou,
+          matchedProducts: steps.sunscreen?.product ? [steps.sunscreen.product] : []
+        }
+      ]
+    };
+  };
+
+  // Build step-by-step application procedure aligned with the 4 steps
   const getApplicationProcedure = () => {
     if (!result?.routine?.recommendedSteps) return { morning: [], evening: [] };
     const { cleanser, serums, moisturizer, sunscreen } = result.routine.recommendedSteps;
@@ -235,53 +430,53 @@ const SkincareTimetable = () => {
       morning: [
         {
           step: "01",
-          title: `Wash Your Face (${cleanser?.title || "Cleanser"})`,
+          title: `Cleansing — ${cleanser?.title || "Cleanser"}`,
           detail:
-            "Splash lukewarm water on your face. Gently massage a small drop for 45 seconds, rinse, and pat lightly with a clean towel so your skin stays slightly damp."
+            "Splash lukewarm water on your face. Gently massage a small amount for 45 seconds, rinse, and pat lightly with a clean towel so your skin stays slightly damp."
         },
         {
           step: "02",
-          title: `Apply Serum (${serumNames})`,
+          title: `Serums — ${serumNames}`,
           detail:
-            "Put 2–3 drops on your fingertips and press gently onto your face and neck. Wait 30–60 seconds for it to absorb."
+            "Apply 2–3 drops onto fingertips and press gently onto your face and neck. Wait 30–60 seconds so the active ingredients absorb cleanly."
         },
         {
           step: "03",
-          title: `Moisturize (${moisturizer?.title || "Moisturizer"})`,
+          title: `Moisturizing — ${moisturizer?.title || "Moisturizer"}`,
           detail:
-            "Smooth a pea-sized amount upward over your face and neck to lock in moisture."
+            "Smooth a pea-sized amount upward over your face and neck to seal in hydration and protect your skin barrier."
         },
         {
           step: "04",
-          title: `Sunscreen (${sunscreen?.title || "SPF 50+"})`,
+          title: `Sun Protection — ${sunscreen?.title || "SPF 50+"}`,
           detail:
-            "Squeeze two strips along your index and middle fingers (the 2-finger rule) and blend evenly. Apply every morning before stepping out!"
+            "Squeeze two strips along your index and middle fingers (the 2-finger rule) and blend evenly. Apply every morning before stepping outside!"
         }
       ],
       evening: [
         {
           step: "01",
-          title: `Wash Off the Day (${cleanser?.title || "Cleanser"})`,
+          title: `Cleansing — ${cleanser?.title || "Cleanser"}`,
           detail:
             "Wash for a full 60 seconds to clear away city dust, sweat, and sunscreen. Wash twice if you wore makeup."
         },
         {
           step: "02",
-          title: `Night Treatment (${serumNames})`,
+          title: `Serums — ${serumNames}`,
           detail:
-            "Apply 2–3 drops onto clean skin on the nights shown in your timetable above."
+            "Apply 2–3 drops onto clean skin on the evenings shown in your timetable above."
         },
         {
           step: "03",
-          title: `Night Cream (${moisturizer?.title || "Moisturizer"})`,
+          title: `Moisturizing — ${moisturizer?.title || "Moisturizer"}`,
           detail:
-            "Apply a comfortable layer before bed so your skin repairs itself while you sleep."
+            "Apply a comfortable layer before bed to lock in moisture while your skin repairs overnight. (Skip Step 4 Sun Protection at night.)"
         }
       ]
     };
   };
 
-  // Loads for 5 seconds, generates PDF first, then prompts user to create account
+  // Generates watermarked wall-ready PDF
   const handleDownloadWatermarkedPDF = () => {
     if (!result || pdfGenerating) return;
 
@@ -321,7 +516,7 @@ const SkincareTimetable = () => {
               margin: 20px auto;
             }
             .bar-wrap { width: 280px; height: 6px; background: rgba(255,255,255,0.12); border-radius: 2px; overflow: hidden; margin-top: 14px; }
-            .bar-fill { height: 100%; width: 0%; background: #D4AF37; animation: fillBar 5s linear forwards; }
+            .bar-fill { height: 100%; width: 0%; background: #D4AF37; animation: fillBar 2.5s linear forwards; }
             @keyframes spin { to { transform: rotate(360deg); } }
             @keyframes fillBar { to { width: 100%; } }
           </style>
@@ -329,10 +524,10 @@ const SkincareTimetable = () => {
         <body>
           <div class="brand">DUBOIS BEAUTY</div>
           <div style="font-size:12px;letter-spacing:2px;text-transform:uppercase;color:#D4AF37;">
-            Printing Your Wall-Ready Skincare Chart...
+            Printing Your 4-Step Wall-Ready Skincare Chart...
           </div>
           <div class="spinner"></div>
-          <div style="font-size:13px;opacity:0.85;">Please wait 5 seconds while we stamp your Dubois Beauty watermark</div>
+          <div style="font-size:13px;opacity:0.85;">Stamping your Dubois Beauty official chart...</div>
           <div class="bar-wrap"><div class="bar-fill"></div></div>
         </body>
       </html>
@@ -348,6 +543,7 @@ const SkincareTimetable = () => {
       const { client, routine } = result;
       const allProducts = getAllRoutineProducts();
       const procedure = getApplicationProcedure();
+      const fourStepGuide = getFourStepSkinGuide();
 
       const escapeHtml = (str = "") =>
         String(str)
@@ -360,14 +556,14 @@ const SkincareTimetable = () => {
         .map(
           (day) => `
           <tr>
-            <td style="padding:8px 10px;border:1px solid #d6cfc2;background:#023020;color:#D4AF37;font-weight:700;width:105px;">
+            <td style="padding:7px 9px;border:1px solid #d6cfc2;background:#023020;color:#D4AF37;font-weight:700;width:100px;">
               ${escapeHtml(day.day)}
               <div style="font-size:8px;color:#fff;font-weight:400;margin-top:2px;">${escapeHtml(day.focus)}</div>
             </td>
-            <td style="padding:8px 10px;border:1px solid #d6cfc2;font-size:10px;">
+            <td style="padding:7px 9px;border:1px solid #d6cfc2;font-size:9.5px;">
               <strong style="color:#023020;">AM (${escapeHtml(day.amTime)}):</strong> ${escapeHtml(day.am)}
             </td>
-            <td style="padding:8px 10px;border:1px solid #d6cfc2;font-size:10px;">
+            <td style="padding:7px 9px;border:1px solid #d6cfc2;font-size:9.5px;">
               <strong style="color:#023020;">PM (${escapeHtml(day.pmTime)}):</strong> ${escapeHtml(day.pm)}
             </td>
           </tr>
@@ -375,10 +571,26 @@ const SkincareTimetable = () => {
         )
         .join("");
 
+      const fourStepsHtml = fourStepGuide
+        ? fourStepGuide.cards
+            .map(
+              (c) => `
+              <div style="border:1px solid #d6cfc2;padding:7px 9px;border-radius:3px;background:#FAF9F6;">
+                <div style="font-weight:700;color:#023020;font-size:10px;">${escapeHtml(c.title)}</div>
+                <div style="font-size:9px;color:#333;margin-top:2px;">${escapeHtml(c.why)}</div>
+                <div style="font-size:8.5px;color:#023020;margin-top:3px;"><strong>Best For Your Skin:</strong> ${escapeHtml(
+                  c.matchedProducts.map((p) => p.title).join(", ") || c.idealForYou
+                )}</div>
+              </div>
+            `
+            )
+            .join("")
+        : "";
+
       const productsHtml = allProducts
         .map(
           (p) => `
-          <div style="border:1px solid #d6cfc2;padding:8px 10px;border-radius:3px;background:rgba(255,255,255,0.92);">
+          <div style="border:1px solid #d6cfc2;padding:7px 9px;border-radius:3px;background:rgba(255,255,255,0.92);">
             <div style="display:flex;justify-content:space-between;align-items:center;">
               <span style="font-size:8px;font-weight:700;color:#D4AF37;background:#023020;padding:2px 6px;text-transform:uppercase;">${escapeHtml(p.roleLabel)}</span>
               <span style="font-size:8px;font-weight:700;padding:2px 6px;border-radius:2px;${
@@ -389,8 +601,8 @@ const SkincareTimetable = () => {
                 ${p.inStock ? "IN STOCK" : "OUT OF STOCK"}
               </span>
             </div>
-            <div style="font-weight:700;color:#023020;font-size:11px;margin-top:4px;">${escapeHtml(p.title)}</div>
-            <div style="font-size:10px;color:#023020;font-weight:700;margin-top:2px;">
+            <div style="font-weight:700;color:#023020;font-size:10.5px;margin-top:4px;">${escapeHtml(p.title)}</div>
+            <div style="font-size:9.5px;color:#023020;font-weight:700;margin-top:2px;">
               ${p.inStock && p.price > 0 ? `KES ${p.price.toLocaleString()}` : "Currently Out of Stock"}
             </div>
           </div>
@@ -399,26 +611,26 @@ const SkincareTimetable = () => {
         .join("");
 
       const procedureHtml = `
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;font-size:10px;">
-          <div style="background:#FAF9F6;border:1px solid #d6cfc2;padding:10px;border-radius:3px;">
-            <div style="font-weight:700;color:#023020;text-transform:uppercase;margin-bottom:6px;border-bottom:1px solid #D4AF37;padding-bottom:3px;">
-              Morning Procedure (${escapeHtml(routine.morningTime)})
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:9.5px;">
+          <div style="background:#FAF9F6;border:1px solid #d6cfc2;padding:9px;border-radius:3px;">
+            <div style="font-weight:700;color:#023020;text-transform:uppercase;margin-bottom:5px;border-bottom:1px solid #D4AF37;padding-bottom:3px;">
+              Morning 4-Step Routine (${escapeHtml(routine.morningTime)})
             </div>
             ${procedure.morning
               .map(
                 (s) =>
-                  `<div style="margin-bottom:5px;"><strong>${s.step}. ${escapeHtml(s.title)}:</strong> ${escapeHtml(s.detail)}</div>`
+                  `<div style="margin-bottom:4px;"><strong>${s.step}. ${escapeHtml(s.title)}:</strong> ${escapeHtml(s.detail)}</div>`
               )
               .join("")}
           </div>
-          <div style="background:#FAF9F6;border:1px solid #d6cfc2;padding:10px;border-radius:3px;">
-            <div style="font-weight:700;color:#023020;text-transform:uppercase;margin-bottom:6px;border-bottom:1px solid #D4AF37;padding-bottom:3px;">
-              Evening Procedure (${escapeHtml(routine.eveningTime)})
+          <div style="background:#FAF9F6;border:1px solid #d6cfc2;padding:9px;border-radius:3px;">
+            <div style="font-weight:700;color:#023020;text-transform:uppercase;margin-bottom:5px;border-bottom:1px solid #D4AF37;padding-bottom:3px;">
+              Evening 3-Step Routine (${escapeHtml(routine.eveningTime)})
             </div>
             ${procedure.evening
               .map(
                 (s) =>
-                  `<div style="margin-bottom:5px;"><strong>${s.step}. ${escapeHtml(s.title)}:</strong> ${escapeHtml(s.detail)}</div>`
+                  `<div style="margin-bottom:4px;"><strong>${s.step}. ${escapeHtml(s.title)}:</strong> ${escapeHtml(s.detail)}</div>`
               )
               .join("")}
           </div>
@@ -430,9 +642,9 @@ const SkincareTimetable = () => {
         <!DOCTYPE html>
         <html>
           <head>
-            <title>Dubois Beauty — 7-Day Skincare Timetable (${escapeHtml(client.name)})</title>
+            <title>Dubois Beauty — 4-Step Skincare Timetable (${escapeHtml(client.name)})</title>
             <style>
-              @page { size: A4; margin: 10mm; }
+              @page { size: A4; margin: 9mm; }
               body {
                 font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
                 color: #023020;
@@ -464,7 +676,7 @@ const SkincareTimetable = () => {
               .header {
                 background: #023020;
                 color: #fff;
-                padding: 16px 22px;
+                padding: 14px 20px;
                 border-bottom: 4px solid #D4AF37;
                 display: flex;
                 justify-content: space-between;
@@ -473,25 +685,25 @@ const SkincareTimetable = () => {
               .wall-note {
                 background: #FFFBEB;
                 border: 1.5px dashed #D4AF37;
-                padding: 8px 12px;
-                margin-top: 10px;
-                font-size: 10px;
+                padding: 7px 10px;
+                margin-top: 8px;
+                font-size: 9.5px;
                 color: #023020;
                 text-align: center;
               }
-              .brand { font-family: Georgia, serif; font-size: 22px; color: #D4AF37; margin: 0; letter-spacing: 2px; }
-              .sub { font-size: 9px; text-transform: uppercase; letter-spacing: 2.5px; color: rgba(255,255,255,0.85); margin-top: 3px; }
+              .brand { font-family: Georgia, serif; font-size: 21px; color: #D4AF37; margin: 0; letter-spacing: 2px; }
+              .sub { font-size: 8.5px; text-transform: uppercase; letter-spacing: 2.5px; color: rgba(255,255,255,0.85); margin-top: 2px; }
               .section-title {
                 font-family: Georgia, serif;
-                font-size: 14px;
+                font-size: 13px;
                 font-weight: 700;
                 color: #023020;
                 border-bottom: 2px solid #D4AF37;
-                padding-bottom: 3px;
-                margin: 12px 0 8px;
+                padding-bottom: 2px;
+                margin: 10px 0 6px;
               }
               table { width: 100%; border-collapse: collapse; }
-              .prod-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+              .prod-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px; }
               @media print {
                 body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
               }
@@ -507,10 +719,10 @@ const SkincareTimetable = () => {
             <div class="header">
               <div>
                 <h1 class="brand">DUBOIS BEAUTY</h1>
-                <div class="sub">Official Wall-Ready Skincare Timetable</div>
+                <div class="sub">Official 4-Step Wall-Ready Skincare Timetable</div>
               </div>
-              <div style="text-align:right;font-size:10px;color:#D4AF37;line-height:1.5;">
-                <div><strong>VIP Client:</strong> ${escapeHtml(client.name)}</div>
+              <div style="text-align:right;font-size:9.5px;color:#D4AF37;line-height:1.45;">
+                <div><strong>Prepared For:</strong> ${escapeHtml(client.name)}</div>
                 <div><strong>Skin Type:</strong> ${escapeHtml(client.skinType.toUpperCase())}</div>
                 <div><strong>Date:</strong> ${new Date().toLocaleDateString("en-KE")}</div>
               </div>
@@ -518,21 +730,24 @@ const SkincareTimetable = () => {
 
             <div class="wall-note">
               <strong>PRO TIP: PIN THIS TO YOUR BEDROOM WALL OR MIRROR!</strong><br/>
-              Because staring at expensive bottles on your dresser won't clear your skin by Bluetooth, and "I'll remember my routine after 11 PM" is the biggest lie we all tell ourselves. Stick it up, follow the steps, and let the glow happen!
+              Staring at skincare bottles on your dresser won't clear your skin by Bluetooth! Follow these 4 simple steps consistently and let the glow happen.
             </div>
 
-            <div class="section-title">Monday – Sunday Simple Routine</div>
+            <div class="section-title">Your 4-Step Guide for ${escapeHtml(client.skinType.toUpperCase())} Skin</div>
+            <div class="prod-grid">${fourStepsHtml}</div>
+
+            <div class="section-title">Monday – Sunday 4-Step Routine</div>
             <table>
               <tbody>${scheduleRows}</tbody>
             </table>
 
-            <div class="section-title">Your Recommended Routine Products</div>
+            <div class="section-title">Your Matched Routine Products</div>
             <div class="prod-grid">${productsHtml}</div>
 
             <div class="section-title">How To Apply (Step-by-Step Procedure)</div>
             ${procedureHtml}
 
-            <div style="margin-top:12px;text-align:center;font-size:9px;color:#555;">
+            <div style="margin-top:10px;text-align:center;font-size:8.5px;color:#555;">
               Dubois Beauty Kenya • Nairobi CBD • WhatsApp Restocks & Orders: +254 727 632051
             </div>
 
@@ -545,12 +760,12 @@ const SkincareTimetable = () => {
         </html>
       `);
       printWin.document.close();
-    }, 5000);
+    }, 2500);
   };
 
   const allRoutineProducts = getAllRoutineProducts();
   const applicationProcedure = getApplicationProcedure();
-  const inStockCount = allRoutineProducts.filter((p) => p.inStock).length;
+  const fourStepGuide = getFourStepSkinGuide();
   const sharePayload = getShareContent();
 
   return (
@@ -560,24 +775,24 @@ const SkincareTimetable = () => {
         {/* Header */}
         <div className="text-center mb-10">
           <span className="text-[#D4AF37] text-xs font-bold tracking-[0.25em] uppercase block mb-2">
-            Simple • Foolproof • Free
+            Free • 10 Seconds • 4-Step Routine
           </span>
           <h1 className="text-3xl md:text-5xl font-serif font-bold text-[#023020] mb-3">
             Your 7-Day Skincare Timetable
           </h1>
           <p className="text-sm md:text-base text-[#023020]/70 max-w-2xl mx-auto">
-            No confusing 12-step routines. Fill in 4 quick boxes below to get a crystal-clear Monday–Sunday chart you can download, share with a friend, or pin straight to your wall.
+            Just tap your skin type and what you want to fix—we’ll instantly match the right <strong>1. Cleanser → 2. Serum → 3. Moisturizer → 4. Sunscreen</strong> for your skin.
           </p>
         </div>
 
-        {/* 5-SECOND GENERATION LOADING OVERLAY */}
+        {/* LOADING OVERLAY */}
         {loading ? (
-          <div className="bg-[#023020] text-white rounded-sm shadow-2xl border border-[#D4AF37]/40 p-10 md:p-16 text-center max-w-2xl mx-auto">
+          <div className="bg-[#023020] text-white rounded-sm shadow-2xl border border-[#D4AF37]/40 p-10 md:p-14 text-center max-w-2xl mx-auto">
             <span className="text-[#D4AF37] text-xs font-bold tracking-[0.3em] uppercase block mb-2">
               Dubois Beauty Lab
             </span>
             <h2 className="text-2xl md:text-3xl font-serif font-bold text-white mb-6">
-              Building {formData.name || "Your"}’s Simple Routine
+              Building Your 4-Step Routine
             </h2>
 
             <div className="w-14 h-14 mx-auto mb-6 border-2 border-[#D4AF37]/30 border-t-[#D4AF37] rounded-full animate-spin"></div>
@@ -588,7 +803,7 @@ const SkincareTimetable = () => {
 
             <div className="w-full max-w-md mx-auto h-2 bg-white/10 rounded-sm overflow-hidden">
               <div
-                className="h-full bg-[#D4AF37] transition-all duration-700 ease-out"
+                className="h-full bg-[#D4AF37] transition-all duration-500 ease-out"
                 style={{ width: `${loadingProgress}%` }}
               />
             </div>
@@ -597,7 +812,7 @@ const SkincareTimetable = () => {
             </p>
           </div>
         ) : !result ? (
-          /* SIMPLE 4-STEP FORM VIEW */
+          /* FRICTIONLESS 2-TAP FORM VIEW */
           <form
             onSubmit={handleSubmit}
             className="bg-white rounded-sm shadow-xl border border-[#023020]/10 p-6 md:p-10 space-y-8"
@@ -608,57 +823,10 @@ const SkincareTimetable = () => {
               </div>
             )}
 
-            {/* Step 1: Personal Info */}
+            {/* Step 1: Skin Type */}
             <div>
               <h2 className="text-lg font-serif font-bold text-[#023020] mb-4 pb-2 border-b border-[#023020]/10">
-                1. Who Is This Chart For?
-              </h2>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-[#023020] mb-1.5">
-                    Your Name *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={formData.name}
-                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                    placeholder="e.g. Njeri Mwangi"
-                    className="w-full px-3.5 py-3 bg-[#FAF9F6] border border-[#023020]/20 rounded-sm text-sm text-[#023020] focus:outline-none focus:border-[#D4AF37]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-[#023020] mb-1.5">
-                    Email Address *
-                  </label>
-                  <input
-                    type="email"
-                    required
-                    value={formData.email}
-                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                    placeholder="e.g. njeri@gmail.com"
-                    className="w-full px-3.5 py-3 bg-[#FAF9F6] border border-[#023020]/20 rounded-sm text-sm text-[#023020] focus:outline-none focus:border-[#D4AF37]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-[#023020] mb-1.5">
-                    WhatsApp / Phone (254...)
-                  </label>
-                  <input
-                    type="tel"
-                    value={formData.phone}
-                    onChange={handlePhoneChange}
-                    placeholder="e.g. 254712345678"
-                    className="w-full px-3.5 py-3 bg-[#FAF9F6] border border-[#023020]/20 rounded-sm text-sm text-[#023020] focus:outline-none focus:border-[#D4AF37]"
-                  />
-                </div>
-              </div>
-            </div>
-
-            {/* Step 2: Skin Type */}
-            <div>
-              <h2 className="text-lg font-serif font-bold text-[#023020] mb-4 pb-2 border-b border-[#023020]/10">
-                2. Tap Your Skin Type
+                1. Tap Your Skin Type
               </h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
                 {skinTypeOptions.map((type) => {
@@ -686,10 +854,10 @@ const SkincareTimetable = () => {
               </div>
             </div>
 
-            {/* Step 3: Skin Concerns */}
+            {/* Step 2: Skin Concerns */}
             <div>
               <h2 className="text-lg font-serif font-bold text-[#023020] mb-4 pb-2 border-b border-[#023020]/10">
-                3. What Do You Want To Fix? (Pick 1–2)
+                2. What Do You Want To Fix? (Tap 1 or 2)
               </h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
                 {concernOptions.map((item) => {
@@ -713,48 +881,75 @@ const SkincareTimetable = () => {
               </div>
             </div>
 
-            {/* Step 4: Routine Times */}
-            <div>
-              <h2 className="text-lg font-serif font-bold text-[#023020] mb-4 pb-2 border-b border-[#023020]/10">
-                4. When Do You Usually Wash Your Face?
-              </h2>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#023020] mb-1.5">
-                    <FaSun className="text-[#D4AF37]" /> Morning Wake-Up Time
+            {/* Optional Quick Personalization (Name & Times — Collapsed by default so beginners aren't slowed down) */}
+            <div className="bg-[#FAF9F6] border border-[#023020]/10 rounded-sm p-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="flex-1">
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-[#023020]/70 mb-1">
+                    Your First Name (Optional — prints on your chart)
                   </label>
-                  <select
-                    value={formData.morningTime}
-                    onChange={(e) => setFormData({ ...formData, morningTime: e.target.value })}
-                    className="w-full px-3.5 py-3 bg-[#FAF9F6] border border-[#023020]/20 rounded-sm text-sm text-[#023020]"
-                  >
-                    <option value="06:00 AM">06:00 AM</option>
-                    <option value="06:30 AM">06:30 AM</option>
-                    <option value="07:00 AM">07:00 AM</option>
-                    <option value="07:30 AM">07:30 AM</option>
-                    <option value="08:00 AM">08:00 AM</option>
-                    <option value="09:00 AM">09:00 AM</option>
-                  </select>
+                  <input
+                    type="text"
+                    value={formData.name}
+                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                    placeholder="e.g. Njeri (or leave blank)"
+                    className="w-full sm:max-w-xs px-3 py-2 bg-white border border-[#023020]/20 rounded-sm text-sm text-[#023020] focus:outline-none focus:border-[#D4AF37]"
+                  />
                 </div>
 
-                <div>
-                  <label className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#023020] mb-1.5">
-                    <FaMoon className="text-[#D4AF37]" /> Evening Bedtime Routine
-                  </label>
-                  <select
-                    value={formData.eveningTime}
-                    onChange={(e) => setFormData({ ...formData, eveningTime: e.target.value })}
-                    className="w-full px-3.5 py-3 bg-[#FAF9F6] border border-[#023020]/20 rounded-sm text-sm text-[#023020]"
-                  >
-                    <option value="07:30 PM">07:30 PM</option>
-                    <option value="08:00 PM">08:00 PM</option>
-                    <option value="08:30 PM">08:30 PM</option>
-                    <option value="09:00 PM">09:00 PM</option>
-                    <option value="09:30 PM">09:30 PM</option>
-                    <option value="10:00 PM">10:00 PM</option>
-                  </select>
-                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowCustomTimes(!showCustomTimes)}
+                  className="inline-flex items-center gap-1.5 text-xs font-bold text-[#023020]/75 hover:text-[#023020] self-start sm:self-end py-2"
+                >
+                  <FaClock className="text-[#D4AF37]" />
+                  <span>
+                    {showCustomTimes
+                      ? "Hide Schedule Times"
+                      : `Times: ${formData.morningTime} & ${formData.eveningTime} (Change)`}
+                  </span>
+                </button>
               </div>
+
+              {showCustomTimes && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4 pt-4 border-t border-[#023020]/10">
+                  <div>
+                    <label className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#023020] mb-1.5">
+                      <FaSun className="text-[#D4AF37]" /> Morning Routine Time
+                    </label>
+                    <select
+                      value={formData.morningTime}
+                      onChange={(e) => setFormData({ ...formData, morningTime: e.target.value })}
+                      className="w-full px-3.5 py-2.5 bg-white border border-[#023020]/20 rounded-sm text-sm text-[#023020]"
+                    >
+                      <option value="06:00 AM">06:00 AM</option>
+                      <option value="06:30 AM">06:30 AM</option>
+                      <option value="07:00 AM">07:00 AM</option>
+                      <option value="07:30 AM">07:30 AM</option>
+                      <option value="08:00 AM">08:00 AM</option>
+                      <option value="09:00 AM">09:00 AM</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#023020] mb-1.5">
+                      <FaMoon className="text-[#D4AF37]" /> Evening Routine Time
+                    </label>
+                    <select
+                      value={formData.eveningTime}
+                      onChange={(e) => setFormData({ ...formData, eveningTime: e.target.value })}
+                      className="w-full px-3.5 py-2.5 bg-white border border-[#023020]/20 rounded-sm text-sm text-[#023020]"
+                    >
+                      <option value="07:30 PM">07:30 PM</option>
+                      <option value="08:00 PM">08:00 PM</option>
+                      <option value="08:30 PM">08:30 PM</option>
+                      <option value="09:00 PM">09:00 PM</option>
+                      <option value="09:30 PM">09:30 PM</option>
+                      <option value="10:00 PM">10:00 PM</option>
+                    </select>
+                  </div>
+                </div>
+              )}
             </div>
 
             <button
@@ -763,7 +958,7 @@ const SkincareTimetable = () => {
               className="w-full bg-[#023020] text-[#D4AF37] py-4 px-6 rounded-sm font-bold text-sm uppercase tracking-widest hover:bg-[#05402a] transition-all shadow-lg flex items-center justify-center gap-3"
             >
               <FaCalendarAlt />
-              <span>Create My Simple 7-Day Timetable</span>
+              <span>Show My 4-Step Skincare Timetable</span>
             </button>
           </form>
         ) : (
@@ -776,10 +971,10 @@ const SkincareTimetable = () => {
                 <FaCheckCircle className="text-emerald-700 text-xl shrink-0" />
                 <div>
                   <h3 className="font-serif font-bold text-[#023020] text-lg">
-                    Your Timetable Is Ready, {result.client.name}!
+                    Your 4-Step Timetable Is Ready, {result.client.name}!
                   </h3>
                   <p className="text-xs text-[#023020]/65">
-                    Download your watermarked PDF, share with a friend, or save it in your account.
+                    Tailored for <strong>{result.client.skinType.toUpperCase()}</strong> skin: 1. Cleansing → 2. Serums → 3. Moisturizing → 4. Sun Protection.
                   </p>
                 </div>
               </div>
@@ -791,7 +986,7 @@ const SkincareTimetable = () => {
                   className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-5 py-3 bg-[#D4AF37] text-[#023020] rounded-sm font-bold text-xs uppercase tracking-wider hover:bg-[#c49f2c] disabled:opacity-60 transition-colors shadow"
                 >
                   <FaDownload className={pdfGenerating ? "animate-bounce" : ""} />
-                  <span>{pdfGenerating ? "Preparing PDF (5s)..." : "Download PDF"}</span>
+                  <span>{pdfGenerating ? "Preparing PDF..." : "Download PDF"}</span>
                 </button>
 
                 <button
@@ -808,10 +1003,109 @@ const SkincareTimetable = () => {
                   className="inline-flex items-center justify-center gap-2 px-4 py-3 border border-[#023020]/20 text-[#023020] rounded-sm font-bold text-xs uppercase tracking-wider hover:border-[#023020] transition-colors"
                 >
                   <FaRedo />
-                  <span>Edit</span>
+                  <span>Change Skin Type</span>
                 </button>
               </div>
             </div>
+
+            {/* EXPLICIT 4-STEP GUIDE FOR USER'S SKIN TYPE & CONCERNS */}
+            {fourStepGuide && (
+              <div className="bg-white rounded-sm shadow-xl border border-[#023020]/15 overflow-hidden">
+                <div className="bg-[#023020] text-white p-6 md:p-8 border-b-2 border-[#D4AF37]">
+                  <span className="text-[#D4AF37] text-xs font-bold uppercase tracking-[0.25em] block mb-1">
+                    Personalized Product Guide • {fourStepGuide.label}
+                  </span>
+                  <h3 className="text-2xl md:text-3xl font-serif font-bold text-white">
+                    Your 4-Step Routine Explained ({fourStepGuide.label})
+                  </h3>
+                  <p className="text-xs md:text-sm text-white/85 mt-2 leading-relaxed max-w-3xl">
+                    {fourStepGuide.overview}
+                  </p>
+                </div>
+
+                <div className="p-6 md:p-8 space-y-6">
+                  {result.client.concerns?.length > 0 && (
+                    <div className="bg-amber-50 border border-[#D4AF37] rounded-sm p-4 space-y-1.5">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-[#023020] bg-[#D4AF37] px-2 py-0.5 rounded-sm inline-block">
+                        Why These Serums Fit Your Goals
+                      </span>
+                      {result.client.concerns.map((cId) =>
+                        CONCERN_SERUM_NOTES[cId] ? (
+                          <p key={cId} className="text-xs md:text-sm text-[#023020]/90 leading-relaxed">
+                            • {CONCERN_SERUM_NOTES[cId]}
+                          </p>
+                        ) : null
+                      )}
+                    </div>
+                  )}
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    {fourStepGuide.cards.map((card) => (
+                      <div
+                        key={card.number}
+                        className="bg-[#FAF9F6] border border-[#023020]/15 rounded-sm p-5 flex flex-col justify-between space-y-4"
+                      >
+                        <div>
+                          <div className="flex items-center justify-between gap-2 mb-2">
+                            <span className="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#D4AF37] bg-[#023020] px-3 py-1 rounded-sm">
+                              {card.icon}
+                              <span>Step {card.number}</span>
+                            </span>
+                            <span className="text-[11px] font-bold text-[#023020]/60 uppercase">
+                              {card.number === "04" ? "Morning Only" : "Morning & Night"}
+                            </span>
+                          </div>
+
+                          <h4 className="font-serif font-bold text-lg text-[#023020]">
+                            {card.title}
+                          </h4>
+                          <p className="text-xs text-[#023020]/80 leading-relaxed mt-1.5">
+                            {card.why}
+                          </p>
+                          <p className="text-xs text-[#023020] mt-2">
+                            <strong>What Fits {fourStepGuide.label}:</strong>{" "}
+                            <span className="text-[#023020]/80">{card.idealForYou}</span>
+                          </p>
+                        </div>
+
+                        {card.matchedProducts.length > 0 && (
+                          <div className="pt-3 border-t border-[#023020]/10 space-y-2">
+                            <span className="text-[10px] font-bold uppercase tracking-wider text-[#023020]/60 block">
+                              Matched Product(s) For You:
+                            </span>
+                            {card.matchedProducts.map((prod, idx) => (
+                              <div
+                                key={prod._id || idx}
+                                className="flex items-center justify-between gap-2 bg-white p-2.5 rounded-sm border border-[#023020]/10"
+                              >
+                                <div className="min-w-0">
+                                  <div className="text-xs font-bold text-[#023020] truncate">
+                                    {prod.title}
+                                  </div>
+                                  <div className="text-[11px] font-semibold text-emerald-800">
+                                    {prod.inStock && prod.price > 0
+                                      ? `KES ${prod.price.toLocaleString()} • In Stock`
+                                      : "Out of Stock"}
+                                  </div>
+                                </div>
+                                {prod.inStock && prod._id && (
+                                  <Link
+                                    to={`/product/${prod._id}`}
+                                    className="shrink-0 px-3 py-1.5 bg-[#023020] text-[#D4AF37] rounded-sm text-[10px] font-bold uppercase tracking-wider hover:bg-[#05402a]"
+                                  >
+                                    View
+                                  </Link>
+                                )}
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
 
             {/* SHARE WITH A FRIEND OR ON SOCIAL MEDIA BAR */}
             <div className="bg-white rounded-sm p-5 md:p-6 shadow-md border border-[#023020]/10 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
@@ -823,12 +1117,11 @@ const SkincareTimetable = () => {
                   Share Your Skincare Timetable With a Friend or on Social Media
                 </h4>
                 <p className="text-xs text-[#023020]/65 mt-0.5">
-                  Send your routine summary to your bestie on WhatsApp or invite friends to build theirs.
+                  Send your 4-step routine summary to your bestie on WhatsApp or invite friends to build theirs.
                 </p>
               </div>
 
               <div className="flex flex-wrap items-center gap-2.5 w-full lg:w-auto">
-                {/* Share to Friend on WhatsApp */}
                 <a
                   href={`https://wa.me/?text=${encodeURIComponent(sharePayload.text)}`}
                   target="_blank"
@@ -839,10 +1132,9 @@ const SkincareTimetable = () => {
                   <span>WhatsApp a Friend</span>
                 </a>
 
-                {/* Share on X (Twitter) */}
                 <a
                   href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(
-                    `I just created my personalized 7-Day Skincare Timetable on Dubois Beauty! Build yours for free:`
+                    `I just created my personalized 4-Step Skincare Timetable on Dubois Beauty! Build yours for free:`
                   )}&url=${encodeURIComponent(sharePayload.url)}`}
                   target="_blank"
                   rel="noopener noreferrer"
@@ -851,7 +1143,6 @@ const SkincareTimetable = () => {
                   <span>Post on X</span>
                 </a>
 
-                {/* Share on Facebook */}
                 <a
                   href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(
                     sharePayload.url
@@ -864,7 +1155,6 @@ const SkincareTimetable = () => {
                   <span>Facebook</span>
                 </a>
 
-                {/* Copy Routine & Link (for Instagram / TikTok / SMS) */}
                 <button
                   type="button"
                   onClick={handleCopyShareText}
@@ -882,53 +1172,6 @@ const SkincareTimetable = () => {
                     </>
                   )}
                 </button>
-              </div>
-            </div>
-
-            {/* EMERGENCY GLOW PROTECTION CALLOUT */}
-            <div className="bg-[#023020] text-white rounded-sm p-6 md:p-7 shadow-xl border-2 border-[#D4AF37] flex flex-col md:flex-row items-start md:items-center justify-between gap-6 relative overflow-hidden">
-              <div className="flex items-start gap-4 relative z-10">
-                <div className="w-12 h-12 rounded-sm bg-[#D4AF37] text-[#023020] flex items-center justify-center shrink-0 mt-0.5 shadow-md animate-pulse">
-                  <FaUserPlus className="text-xl" />
-                </div>
-                <div>
-                  <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#D4AF37] block mb-1">
-                    Emergency Glow Protection
-                  </span>
-                  <h4 className="font-serif font-bold text-lg md:text-xl text-white">
-                    Create Your Account Before Your Phone Gallery Eats This Routine!
-                  </h4>
-                  <p className="text-xs md:text-sm text-white/85 leading-relaxed mt-1 max-w-2xl">
-                    Be honest with yourself: download your PDF first, then create your free <strong>Dubois Beauty</strong> account—otherwise by Wednesday this chart will vanish under 600 screenshots, M-Pesa messages, and auntie WhatsApp forwards, and you’ll be back to washing your face with body lotion!
-                  </p>
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={handleGoToCreateAccount}
-                className="w-full md:w-auto shrink-0 inline-flex items-center justify-center gap-2.5 px-6 py-4 bg-[#D4AF37] text-[#023020] rounded-sm font-extrabold text-xs uppercase tracking-wider hover:bg-[#e0bd48] transition-all shadow-lg animate-bounce"
-              >
-                <FaUserPlus className="text-sm" />
-                <span>Create Free Account Now</span>
-              </button>
-            </div>
-
-            {/* PIN TO YOUR WALL NOTE */}
-            <div className="bg-amber-50/90 border-2 border-dashed border-[#D4AF37] rounded-sm p-5 md:p-6 shadow-sm flex items-start gap-4">
-              <div className="w-11 h-11 rounded-sm bg-[#023020] text-[#D4AF37] flex items-center justify-center shrink-0 mt-0.5 shadow">
-                <FaThumbtack className="text-lg -rotate-12" />
-              </div>
-              <div>
-                <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#023020] bg-[#D4AF37] px-2.5 py-0.5 rounded-sm inline-block mb-1.5">
-                  Official Wall-Pinning Notice
-                </span>
-                <h4 className="font-serif font-bold text-lg text-[#023020]">
-                  Download This & Pin It Straight to Your Bedroom Wall or Mirror!
-                </h4>
-                <p className="text-xs md:text-sm text-[#023020]/85 leading-relaxed mt-1">
-                  Why? Because staring at expensive skincare bottles on your dresser will <strong>not</strong> clear your skin by Bluetooth, and <em>“I’ll remember my routine after 11 PM”</em> is the biggest lie we all tell ourselves. Stick it next to your mirror, follow the numbers, and let your future glowing self thank you!
-                </p>
               </div>
             </div>
 
@@ -1013,7 +1256,7 @@ const SkincareTimetable = () => {
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 pb-4 border-b border-[#023020]/10">
                 <div>
                   <span className="text-[#D4AF37] text-xs font-bold uppercase tracking-widest block">
-                    Clinical Routine Checklist
+                    Your 4-Step Shopping List
                   </span>
                   <h3 className="text-2xl font-serif font-bold text-[#023020]">
                     Recommended Products & Live Stock Status
@@ -1022,14 +1265,14 @@ const SkincareTimetable = () => {
 
                 <a
                   href={`https://wa.me/254727632051?text=${encodeURIComponent(
-                    `Hi Dubois Beauty! I just generated my 7-Day Skincare Timetable (${result.client.skinType} skin) and want to check availability or pre-order my routine products.`
+                    `Hi Dubois Beauty! I just generated my 4-Step Skincare Timetable (${result.client.skinType} skin) and want to check availability or order my routine products.`
                   )}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center justify-center gap-2 px-5 py-3 bg-[#023020] text-[#D4AF37] rounded-sm text-xs font-bold uppercase tracking-wider hover:bg-[#05402a] transition-colors shadow"
                 >
                   <FaWhatsapp size={15} />
-                  <span>Ask / Pre-Order on WhatsApp</span>
+                  <span>Ask / Order on WhatsApp</span>
                 </a>
               </div>
 
@@ -1123,10 +1366,10 @@ const SkincareTimetable = () => {
                   <FaListOl /> Simple Usage Guide
                 </span>
                 <h3 className="text-2xl md:text-3xl font-serif font-bold text-white">
-                  How To Apply These Products (Step-by-Step)
+                  How To Apply These 4 Steps (Thinnest to Thickest)
                 </h3>
                 <p className="text-xs md:text-sm text-white/75 mt-1">
-                  Just follow 1, 2, 3 in order—no guesswork needed.
+                  Use all 4 steps in the morning, and Steps 1–3 at night.
                 </p>
               </div>
 
@@ -1135,7 +1378,7 @@ const SkincareTimetable = () => {
                   <div className="bg-[#FAF9F6] p-6 rounded-sm border border-[#023020]/10">
                     <div className="flex items-center justify-between pb-3 mb-5 border-b border-[#023020]/15">
                       <h4 className="font-serif font-bold text-xl text-[#023020] flex items-center gap-2">
-                        <FaSun className="text-[#D4AF37]" /> Morning Steps
+                        <FaSun className="text-[#D4AF37]" /> Morning (4 Steps)
                       </h4>
                       <span className="text-xs font-bold uppercase tracking-wider bg-[#023020] text-[#D4AF37] px-2.5 py-1 rounded-sm">
                         {result.routine.morningTime}
@@ -1164,7 +1407,7 @@ const SkincareTimetable = () => {
                   <div className="bg-[#FAF9F6] p-6 rounded-sm border border-[#023020]/10">
                     <div className="flex items-center justify-between pb-3 mb-5 border-b border-[#023020]/15">
                       <h4 className="font-serif font-bold text-xl text-[#023020] flex items-center gap-2">
-                        <FaMoon className="text-[#D4AF37]" /> Night Steps
+                        <FaMoon className="text-[#D4AF37]" /> Night (3 Steps)
                       </h4>
                       <span className="text-xs font-bold uppercase tracking-wider bg-[#023020] text-[#D4AF37] px-2.5 py-1 rounded-sm">
                         {result.routine.eveningTime}
@@ -1208,6 +1451,44 @@ const SkincareTimetable = () => {
               </div>
             </div>
 
+            {/* PIN TO YOUR WALL & SAVE ACCOUNT CALLOUTS */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+              <div className="bg-amber-50/90 border-2 border-dashed border-[#D4AF37] rounded-sm p-5 shadow-sm flex items-start gap-4">
+                <div className="w-10 h-10 rounded-sm bg-[#023020] text-[#D4AF37] flex items-center justify-center shrink-0 mt-0.5">
+                  <FaThumbtack className="text-base -rotate-12" />
+                </div>
+                <div>
+                  <h4 className="font-serif font-bold text-base text-[#023020]">
+                    Pin This Chart Near Your Mirror!
+                  </h4>
+                  <p className="text-xs text-[#023020]/80 leading-relaxed mt-1">
+                    Download the PDF and stick it on your mirror so you never guess which bottle goes first at 7 AM or 10 PM.
+                  </p>
+                </div>
+              </div>
+
+              <div className="bg-[#023020] text-white rounded-sm p-5 shadow-md border border-[#D4AF37] flex items-center justify-between gap-4">
+                <div>
+                  <span className="text-[10px] font-bold uppercase tracking-widest text-[#D4AF37] block">
+                    Save Permanently
+                  </span>
+                  <h4 className="font-serif font-bold text-base text-white">
+                    Create a Free Dubois Account
+                  </h4>
+                  <p className="text-xs text-white/80 mt-0.5">
+                    Keep your 4-step routine saved so it never gets lost in your gallery.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleGoToCreateAccount}
+                  className="shrink-0 px-4 py-3 bg-[#D4AF37] text-[#023020] rounded-sm font-extrabold text-xs uppercase tracking-wider hover:bg-[#e0bd48] transition-all"
+                >
+                  Save Routine
+                </button>
+              </div>
+            </div>
+
           </div>
         )}
       </div>
@@ -1219,7 +1500,7 @@ const SkincareTimetable = () => {
             <div className="bg-[#023020] text-white p-6 flex justify-between items-start">
               <div>
                 <span className="text-[#D4AF37] text-[10px] font-bold uppercase tracking-[0.25em] block">
-                  PDF Ready • One Quick Step Left
+                  PDF Ready • Save Your Chart
                 </span>
                 <h3 className="text-2xl font-serif font-bold mt-1">
                   Save Your Routine in a Free Account!
@@ -1237,20 +1518,17 @@ const SkincareTimetable = () => {
 
             <div className="p-6 space-y-5">
               <p className="text-sm text-[#023020]/85 leading-relaxed">
-                Nice work, <strong>{result.client.name}</strong>! Your watermarked PDF timetable has been generated.
-              </p>
-              <p className="text-xs text-[#023020]/75 leading-relaxed bg-[#FAF9F6] p-3.5 rounded-sm border border-[#023020]/10">
-                Before your Downloads folder swallows it whole, create your free <strong>Dubois Beauty</strong> account—we’ve already pre-filled your details (<strong>{result.client.email}</strong>) so it takes 10 seconds!
+                Your watermarked 4-Step PDF timetable is ready! Create a free <strong>Dubois Beauty</strong> account to keep it saved anytime you log in.
               </p>
 
               <div className="flex flex-col gap-2.5 pt-1">
                 <button
                   type="button"
                   onClick={handleGoToCreateAccount}
-                  className="w-full py-3.5 px-5 bg-[#D4AF37] text-[#023020] rounded-sm font-extrabold text-xs uppercase tracking-wider hover:bg-[#e0bd48] transition-all shadow-lg flex items-center justify-center gap-2 animate-bounce"
+                  className="w-full py-3.5 px-5 bg-[#D4AF37] text-[#023020] rounded-sm font-extrabold text-xs uppercase tracking-wider hover:bg-[#e0bd48] transition-all shadow-lg flex items-center justify-center gap-2"
                 >
                   <FaUserPlus />
-                  <span>Yes, Create My Free Account</span>
+                  <span>Create My Free Account</span>
                 </button>
 
                 <button

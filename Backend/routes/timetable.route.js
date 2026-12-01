@@ -4,156 +4,314 @@ import Product from "../models/product.model.js";
 
 const router = express.Router();
 
-// Clinical skincare recommendations with strict matching terms (no loose fallbacks)
+// Dynamic clinical skincare rules aligned with Dubois Beauty's 4-step routine & real product catalog
 const CLINICAL_RULES = {
   cleansers: {
     dry: {
-      recommendedName: "Hydrating Ceramide Cream Cleanser",
-      strictTerms: ["ceramide cleanser", "hydrating cleanser", "cream cleanser", "hydrating facial cleanser"],
-      simpleTip: "Wash gently for 45 seconds with lukewarm water; pat lightly so skin stays damp."
+      recommendedName: "ESTELIN Avocado Deep Cleansing Oil",
+      strictTerms: [
+        "cleansing oil",
+        "avocado deep cleansing",
+        "ceramide cleanser",
+        "hydrating cleanser",
+        "cream cleanser"
+      ],
+      simpleTip:
+        "Massage gently onto dry skin for 45 seconds, add lukewarm water to emulsify into milk, then rinse cleanly."
     },
     oily: {
-      recommendedName: "2% Salicylic Acid Purifying Gel Cleanser",
-      strictTerms: ["salicylic cleanser", "salicylic acid cleanser", "purifying gel cleanser", "foaming facial cleanser"],
-      simpleTip: "Focus on your forehead, nose, and chin for 60 seconds, then rinse with cool water."
+      recommendedName: "DR.RASHEL Black Soap with Activated Charcoal & Collagen",
+      strictTerms: [
+        "black soap",
+        "activated charcoal",
+        "salicylic cleanser",
+        "purifying gel cleanser",
+        "foaming facial cleanser"
+      ],
+      simpleTip:
+        "Lather in hands first (never rub bar directly on face), massage T-zone for 60 seconds, and rinse with cool water."
     },
     combination: {
-      recommendedName: "pH-Balancing Gentle Gel-to-Foam Cleanser",
-      strictTerms: ["balancing cleanser", "gel-to-foam", "gentle foaming cleanser", "daily facial cleanser"],
-      simpleTip: "Cleanse evenly without over-stripping dry cheek areas."
+      recommendedName: "ESTELIN Avocado Deep Cleansing Oil",
+      strictTerms: [
+        "cleansing oil",
+        "black soap",
+        "balancing cleanser",
+        "gentle facial cleanser",
+        "cleanser"
+      ],
+      simpleTip:
+        "Cleanse T-zone thoroughly while keeping dry cheek areas soft and balanced."
     },
     sensitive: {
-      recommendedName: "Fragrance-Free Soothing Oat & Panthenol Cleanser",
-      strictTerms: ["oat cleanser", "sensitive cleanser", "soothing cleanser", "calming cleanser"],
-      simpleTip: "Use cool water and gentle fingertips only—avoid washcloths or scrubs."
+      recommendedName: "ESTELIN Avocado Deep Cleansing Oil",
+      strictTerms: [
+        "cleansing oil",
+        "avocado",
+        "oat cleanser",
+        "sensitive cleanser",
+        "soothing cleanser"
+      ],
+      simpleTip:
+        "Use cool or lukewarm water with gentle fingertips only—no harsh scrubbing."
     },
     normal: {
-      recommendedName: "Gentle Daily Nourishing Facial Cleanser",
-      strictTerms: ["nourishing cleanser", "daily cleanser", "gentle skin cleanser"],
-      simpleTip: "Quick 45-second wash morning and night to keep skin fresh and balanced."
+      recommendedName: "ESTELIN Avocado Deep Cleansing Oil",
+      strictTerms: [
+        "cleansing oil",
+        "black soap",
+        "nourishing cleanser",
+        "daily cleanser",
+        "cleanser"
+      ],
+      simpleTip:
+        "Quick 45-second wash morning and night to clear sweat, dust, and sunscreen."
     }
   },
 
   serums: {
     acne: {
-      recommendedName: "2% Salicylic Acid (BHA) Blemish Control Serum",
-      strictTerms: ["salicylic acid serum", "bha serum", "blemish serum", "acne serum"],
-      simpleTip: "Apply 2–3 drops at night on clean, dry skin to unclog pores and calm breakouts."
+      recommendedName: "ESTELIN Salicylic Acid Pore Refining Serum - 40ml",
+      strictTerms: [
+        "salicylic acid pore refining",
+        "salicylic acid",
+        "bha serum",
+        "blemish serum",
+        "acne serum"
+      ],
+      simpleTip:
+        "Apply 2–3 drops at night on clean, dry skin to unclog pores, reduce blackheads, and calm breakouts."
     },
     darkSpots: {
-      recommendedName: "Vitamin C + Alpha Arbutin Brightening Serum",
-      strictTerms: ["vitamin c serum", "alpha arbutin", "brightening serum", "dark spot serum", "tranexamic"],
-      simpleTip: "Apply 2–3 drops every morning before moisturizer and SPF to fade dark spots."
+      recommendedName: "MOOYAM Niacinamide 10% + TXA 4% Dark Spot Correcting Serum",
+      strictTerms: [
+        "niacinamide 10%",
+        "txa",
+        "kojic acid",
+        "vitamin c 20%",
+        "vitamin c",
+        "alpha arbutin",
+        "niacinamide super serum"
+      ],
+      simpleTip:
+        "Apply 2–3 drops before moisturizer and always pair with SPF 50+ in the morning to fade dark marks."
     },
     aging: {
-      recommendedName: "Encapsulated Retinol & Peptide Renewal Serum",
-      strictTerms: ["retinol serum", "peptide serum", "anti-aging serum", "retinol"],
-      simpleTip: "Apply a pea-sized drop at night (3x weekly) to smooth texture and fine lines."
+      recommendedName: "Retinol Serum Anti-Wrinkles Moisturizing Face Serum",
+      strictTerms: [
+        "retinol serum",
+        "vitamin c and retinol",
+        "retinol",
+        "peptide serum",
+        "anti-aging serum"
+      ],
+      simpleTip:
+        "Apply a pea-sized amount at night (3x weekly) on dry skin to boost collagen and smooth fine lines."
     },
     dryness: {
-      recommendedName: "Multi-Weight Hyaluronic Acid Hydration Serum",
-      strictTerms: ["hyaluronic acid", "hyaluronic serum", "hydration serum"],
-      simpleTip: "Press 2–3 drops onto damp skin immediately after washing, then seal with cream."
+      recommendedName: "DR.RASHEL Hyaluronic Acid Super Serum (3%) - 50ml",
+      strictTerms: [
+        "hyaluronic acid super serum",
+        "hyaluronic acid",
+        "ceramide b5",
+        "hydration serum"
+      ],
+      simpleTip:
+        "Press 2–3 drops onto slightly damp skin immediately after cleansing, then seal with moisturizer."
     },
     oiliness: {
-      recommendedName: "10% Niacinamide + 1% Zinc Oil-Control Serum",
-      strictTerms: ["niacinamide", "zinc serum", "pore serum", "oil control serum"],
-      simpleTip: "Apply 2–3 drops morning and night to regulate sebum and refine pores."
+      recommendedName: "DR.RASHEL Niacinamide Super Serum (5%) - 50ml",
+      strictTerms: [
+        "niacinamide super serum",
+        "niacinamide",
+        "salicylic acid",
+        "pore refining",
+        "oil control"
+      ],
+      simpleTip:
+        "Apply 2–3 drops morning and night to balance excess sebum and visibly tighten pores."
     },
     redness: {
-      recommendedName: "Centella Asiatica & Azelaic Calming Serum",
-      strictTerms: ["centella", "azelaic", "calming serum", "barrier serum"],
-      simpleTip: "Pat gently onto irritated areas to calm redness and strengthen your barrier."
+      recommendedName: "DR.RASHEL Ceramide B5 Super Serum 5% - 50ml",
+      strictTerms: [
+        "ceramide b5",
+        "centella",
+        "hyaluronic acid",
+        "calming serum",
+        "barrier serum"
+      ],
+      simpleTip:
+        "Pat gently onto clean skin to calm redness, soothe tightness, and rebuild your moisture barrier."
     }
+  },
+
+  // Skin-type fallback serums when user selects only 1 concern so Step 2B fits their skin type
+  skinTypeSupportSerums: {
+    dry: "dryness",
+    oily: "oiliness",
+    combination: "darkSpots",
+    sensitive: "redness",
+    normal: "darkSpots"
   },
 
   moisturizers: {
     dry: {
-      recommendedName: "Rich Ceramide & Shea Barrier Repair Cream",
-      strictTerms: ["ceramide cream", "barrier repair cream", "rich moisturizing cream", "shea cream"],
-      simpleTip: "Smooth generously over face and neck morning and night to lock in moisture."
+      recommendedName: "ESTELIN Ceramide + Centella Repair Cream",
+      strictTerms: [
+        "ceramide + centella",
+        "ceramide",
+        "repair cream",
+        "aloe vera face cream",
+        "moisturizing cream"
+      ],
+      simpleTip:
+        "Smooth generously over face and neck morning and night to repair your barrier and lock in hydration."
     },
     oily: {
-      recommendedName: "Oil-Free Lightweight Water-Gel Moisturizer",
-      strictTerms: ["water-gel", "oil-free moisturizer", "gel moisturizer", "lightweight gel"],
-      simpleTip: "Apply a thin, even layer—hydrates oily skin without clogging pores."
+      recommendedName: "SADOER Aloe Vera Face Cream Hydrating & Soothing",
+      strictTerms: [
+        "aloe vera face cream",
+        "water-gel",
+        "oil-free",
+        "ceramide + centella",
+        "face cream"
+      ],
+      simpleTip:
+        "Apply a lightweight, even layer—hydrates and calms oily skin without clogging pores."
     },
     combination: {
-      recommendedName: "Smart Zone-Balancing Daily Lotion",
-      strictTerms: ["balancing lotion", "daily moisturizing lotion", "hydrating lotion"],
-      simpleTip: "Apply lightly on your T-zone and slightly extra on dry cheeks."
+      recommendedName: "ESTELIN Ceramide + Centella Repair Cream",
+      strictTerms: [
+        "ceramide + centella",
+        "aloe vera face cream",
+        "balancing lotion",
+        "face cream"
+      ],
+      simpleTip:
+        "Apply lightly on your T-zone and slightly more generously on dry cheeks."
     },
     sensitive: {
-      recommendedName: "Hypoallergenic Cica & Ceramide Barrier Cream",
-      strictTerms: ["hypoallergenic cream", "sensitive moisturizer", "cica cream", "barrier cream"],
-      simpleTip: "Pat gently over skin to seal hydration and protect against irritation."
+      recommendedName: "ESTELIN Ceramide + Centella Repair Cream",
+      strictTerms: [
+        "ceramide + centella",
+        "aloe vera face cream",
+        "cica cream",
+        "sensitive moisturizer"
+      ],
+      simpleTip:
+        "Pat gently over skin to soothe irritation and shield against dryness."
     },
     normal: {
-      recommendedName: "Daily Multi-Vitamin Hydration Cream",
-      strictTerms: ["daily hydration cream", "daily moisturizer", "moisturizing cream"],
-      simpleTip: "Smooth upward over face and neck morning and night."
+      recommendedName: "SADOER Aloe Vera Face Cream Hydrating & Soothing",
+      strictTerms: [
+        "aloe vera face cream",
+        "ceramide + centella",
+        "alpha arbutin + niacinamide whitening cream",
+        "face cream"
+      ],
+      simpleTip:
+        "Smooth upward over face and neck morning and night for soft, balanced skin."
     }
   },
 
   sunscreens: {
     dry: {
-      recommendedName: "Hydrating Invisible SPF 50+ Sunscreen (No White Cast)",
-      strictTerms: ["hydrating spf", "hydrating sunscreen", "moisturizing sunscreen", "spf 50"],
-      simpleTip: "Final morning step (two-finger rule). Zero white cast and locks in moisture."
+      recommendedName: "DR.RASHEL Vitamin C & Hyaluronic Moisturizing Sunscreen Lotion SPF 50",
+      strictTerms: [
+        "vitamin c & hyaluronic moisturizing sunscreen",
+        "aloe vera soothing & moisturizing sun cream",
+        "spf 50",
+        "sunscreen"
+      ],
+      simpleTip:
+        "Mandatory final morning step (two-finger rule). Hydrates dry skin with zero white cast."
     },
     oily: {
-      recommendedName: "Matte-Finish Oil-Control SPF 50+ Sunscreen",
-      strictTerms: ["matte spf", "matte sunscreen", "oil-control sunscreen", "gel sunscreen"],
-      simpleTip: "Final morning step (two-finger rule). Keeps midday shine under control."
+      recommendedName: "DR RASHEL Aloe Vera Soothing & Moisturizing Sun Cream SPF 50+",
+      strictTerms: [
+        "aloe vera soothing & moisturizing sun cream",
+        "matte sunscreen",
+        "spf 50",
+        "sunscreen"
+      ],
+      simpleTip:
+        "Mandatory final morning step (two-finger rule). Lightweight, non-greasy daily UV protection."
     },
     sensitive: {
-      recommendedName: "Soothing Mineral Zinc SPF 50+ Sunscreen",
-      strictTerms: ["mineral sunscreen", "zinc sunscreen", "mineral spf", "sensitive sunscreen"],
-      simpleTip: "Final morning step—gentle physical UV shield that prevents sun-triggered dark spots."
+      recommendedName: "DR RASHEL Aloe Vera Soothing & Moisturizing Sun Cream SPF 50+",
+      strictTerms: [
+        "aloe vera soothing & moisturizing sun cream",
+        "mineral sunscreen",
+        "spf 50",
+        "sunscreen"
+      ],
+      simpleTip:
+        "Final morning step—soothes sensitive skin while preventing UV-triggered redness and dark marks."
     },
     default: {
-      recommendedName: "Broad-Spectrum Invisible Daily SPF 50+ Sunscreen",
-      strictTerms: ["invisible sunscreen", "spf 50", "sunscreen", "sunblock"],
-      simpleTip: "Mandatory final morning step every single day—rain or shine."
+      recommendedName: "DR.RASHEL Vitamin C & Hyaluronic Moisturizing Sunscreen Lotion SPF 50",
+      strictTerms: [
+        "vitamin c & hyaluronic moisturizing sunscreen",
+        "aloe vera soothing & moisturizing sun cream",
+        "spf 50",
+        "sunscreen",
+        "sun cream"
+      ],
+      simpleTip:
+        "Mandatory final morning step every single day—rain or shine."
     }
   }
 };
 
-// Strict database check: NEVER forces an unrelated product. If absent, returns Out of Stock.
-const checkStrictInventory = async (ruleObj, categoryLabel) => {
+// Strict database check: matches real products in MongoDB, prefers in-stock items, and avoids duplicates
+const checkStrictInventory = async (ruleObj, categoryLabel, excludeIds = []) => {
   try {
     const regexPatterns = ruleObj.strictTerms.map((term) => new RegExp(term, "i"));
 
-    // Only match if the product title specifically matches the clinical product type
-    const matches = await Product.find({
+    const query = {
       title: { $in: regexPatterns }
-    })
-      .limit(10)
-      .lean();
+    };
 
-    const inStockMatches = matches.filter((p) => p.inStock !== false);
+    if (excludeIds.length > 0) {
+      query._id = { $nin: excludeIds };
+    }
+
+    const matches = await Product.find(query).limit(10).lean();
+
+    // Score matches by earlier strictTerm priority so the closest clinical match wins
+    const rankMatches = (items) =>
+      items.sort((a, b) => {
+        const aIdx = ruleObj.strictTerms.findIndex((t) =>
+          new RegExp(t, "i").test(a.title || "")
+        );
+        const bIdx = ruleObj.strictTerms.findIndex((t) =>
+          new RegExp(t, "i").test(b.title || "")
+        );
+        return (aIdx === -1 ? 99 : aIdx) - (bIdx === -1 ? 99 : bIdx);
+      });
+
+    const inStockMatches = rankMatches(matches.filter((p) => p.inStock !== false));
 
     if (inStockMatches.length > 0) {
-      const selected = inStockMatches[Math.floor(Math.random() * inStockMatches.length)];
+      const selected = inStockMatches[0];
       return {
         _id: selected._id,
         title: selected.title,
         recommendedSpec: ruleObj.recommendedName,
-        price: selected.originalPrice || selected.discountedPrice || 0,
+        price: selected.discountedPrice || selected.originalPrice || selected.price || 0,
         image: Array.isArray(selected.img) ? selected.img[0] : selected.img,
         category: categoryLabel,
         inStock: true
       };
     }
 
-    // If an exact match exists in DB but is marked out of stock
     if (matches.length > 0) {
-      const outItem = matches[0];
+      const outItem = rankMatches(matches)[0];
       return {
         _id: outItem._id,
         title: outItem.title,
         recommendedSpec: ruleObj.recommendedName,
-        price: outItem.originalPrice || outItem.discountedPrice || 0,
+        price: outItem.discountedPrice || outItem.originalPrice || outItem.price || 0,
         image: Array.isArray(outItem.img) ? outItem.img[0] : outItem.img,
         category: categoryLabel,
         inStock: false
@@ -184,12 +342,11 @@ const checkStrictInventory = async (ruleObj, categoryLabel) => {
   }
 };
 
-// Simple, practical Monday–Sunday schedule built directly from the clinical steps
+// Dynamic Monday–Sunday schedule built around the 4 steps (Cleansing -> Serums -> Moisturizing -> Sun Protection)
 const buildSimpleWeeklySchedule = (skinType, concerns, morningTime, eveningTime, steps) => {
   const isSensitive = skinType === "sensitive";
   const hasAcne = concerns.includes("acne");
   const hasAging = concerns.includes("aging");
-  const hasDarkSpots = concerns.includes("darkSpots");
 
   const cleanser = steps.cleanser.title;
   const primarySerum = steps.serums[0]?.title || "Targeted Treatment Serum";
@@ -197,9 +354,16 @@ const buildSimpleWeeklySchedule = (skinType, concerns, morningTime, eveningTime,
   const cream = steps.moisturizer.title;
   const spf = steps.sunscreen.title;
 
-  const amRoutine = hasDarkSpots
-    ? `1. ${cleanser}  →  2. ${primarySerum}  →  3. ${cream}  →  4. ${spf}`
-    : `1. ${cleanser}  →  2. ${cream}  →  3. ${spf}`;
+  // Keep night-only actives (Retinol / Glycolic / Salicylic) in PM; use daytime-safe serums in AM
+  const isNightOnlySerum = (name = "") => /retinol|glycolic|salicylic/i.test(name);
+
+  const amSerum = !isNightOnlySerum(primarySerum)
+    ? primarySerum
+    : !isNightOnlySerum(secondarySerum)
+    ? secondarySerum
+    : "Skip active serum (hydrate & protect)";
+
+  const amRoutine = `1. Cleanse: ${cleanser}  →  2. Serum: ${amSerum}  →  3. Moisturize: ${cream}  →  4. Sun Protection: ${spf}`;
 
   return [
     {
@@ -208,7 +372,7 @@ const buildSimpleWeeklySchedule = (skinType, concerns, morningTime, eveningTime,
       amTime: morningTime,
       am: amRoutine,
       pmTime: eveningTime,
-      pm: `1. ${cleanser}  →  2. ${primarySerum}  →  3. ${cream}`
+      pm: `1. Cleanse: ${cleanser}  →  2. Serum: ${primarySerum}  →  3. Moisturize: ${cream}`
     },
     {
       day: "Tuesday",
@@ -216,7 +380,7 @@ const buildSimpleWeeklySchedule = (skinType, concerns, morningTime, eveningTime,
       amTime: morningTime,
       am: amRoutine,
       pmTime: eveningTime,
-      pm: `1. ${cleanser}  →  2. ${cream} (Give actives a rest night)`
+      pm: `1. Cleanse: ${cleanser}  →  2. Serum: ${secondarySerum}  →  3. Moisturize: ${cream}`
     },
     {
       day: "Wednesday",
@@ -225,10 +389,10 @@ const buildSimpleWeeklySchedule = (skinType, concerns, morningTime, eveningTime,
       am: amRoutine,
       pmTime: eveningTime,
       pm: isSensitive
-        ? `1. ${cleanser}  →  2. ${primarySerum}  →  3. ${cream}`
+        ? `1. Cleanse: ${cleanser}  →  2. Serum: ${secondarySerum}  →  3. Moisturize: ${cream}`
         : hasAcne
-        ? `1. ${cleanser}  →  2. ${primarySerum} (Focus on breakout zones)  →  3. ${cream}`
-        : `1. ${cleanser}  →  2. ${secondarySerum}  →  3. ${cream}`
+        ? `1. Cleanse: ${cleanser}  →  2. Serum: ${primarySerum} (Focus on breakout zones)  →  3. Moisturize: ${cream}`
+        : `1. Cleanse: ${cleanser}  →  2. Serum: ${primarySerum}  →  3. Moisturize: ${cream}`
     },
     {
       day: "Thursday",
@@ -236,7 +400,7 @@ const buildSimpleWeeklySchedule = (skinType, concerns, morningTime, eveningTime,
       amTime: morningTime,
       am: amRoutine,
       pmTime: eveningTime,
-      pm: `1. ${cleanser}  →  2. ${hasAging ? secondarySerum : primarySerum}  →  3. ${cream}`
+      pm: `1. Cleanse: ${cleanser}  →  2. Serum: ${hasAging ? primarySerum : secondarySerum}  →  3. Moisturize: ${cream} (or rest actives if skin feels dry)`
     },
     {
       day: "Friday",
@@ -244,7 +408,7 @@ const buildSimpleWeeklySchedule = (skinType, concerns, morningTime, eveningTime,
       amTime: morningTime,
       am: amRoutine,
       pmTime: eveningTime,
-      pm: `1. ${cleanser}  →  2. Generous layer of ${cream}`
+      pm: `1. Cleanse: ${cleanser}  →  2. Serum: ${secondarySerum}  →  3. Generous layer of ${cream}`
     },
     {
       day: "Saturday",
@@ -252,15 +416,15 @@ const buildSimpleWeeklySchedule = (skinType, concerns, morningTime, eveningTime,
       amTime: morningTime,
       am: amRoutine,
       pmTime: eveningTime,
-      pm: `1. ${cleanser}  →  2. ${secondarySerum}  →  3. ${cream}`
+      pm: `1. Cleanse: ${cleanser}  →  2. Serum: ${primarySerum}  →  3. Moisturize: ${cream}`
     },
     {
       day: "Sunday",
       focus: "Skin Recovery Day",
       amTime: morningTime,
-      am: `1. ${cleanser}  →  2. ${cream}  →  3. ${spf}`,
+      am: `1. Cleanse: ${cleanser}  →  2. Moisturize: ${cream}  →  3. Sun Protection: ${spf}`,
       pmTime: eveningTime,
-      pm: `1. ${cleanser}  →  2. ${cream} (Pure barrier recovery)`
+      pm: `1. Cleanse: ${cleanser}  →  2. Moisturize: ${cream} (Pure barrier recovery night)`
     }
   ];
 };
@@ -281,54 +445,81 @@ router.post("/", async (req, res) => {
     const normalizedType =
       skinType.toLowerCase() === "combo" ? "combination" : skinType.toLowerCase();
     const safeType = CLINICAL_RULES.cleansers[normalizedType] ? normalizedType : "normal";
-    const safeConcerns = Array.isArray(concerns) && concerns.length > 0 ? concerns : ["dryness"];
+    const safeConcerns =
+      Array.isArray(concerns) && concerns.length > 0 ? concerns : ["dryness"];
 
     const cleanserRule = CLINICAL_RULES.cleansers[safeType];
     const moisturizerRule = CLINICAL_RULES.moisturizers[safeType];
     const sunscreenRule =
       CLINICAL_RULES.sunscreens[safeType] || CLINICAL_RULES.sunscreens.default;
 
-    // Strictly check DB without forcing unrelated items
+    // Match Step 1 (Cleansing), Step 3 (Moisturizing), and Step 4 (Sun Protection)
     const [cleanserProd, moisturizerProd, sunscreenProd] = await Promise.all([
-      checkStrictInventory(cleanserRule, "Step 1: Cleanser"),
-      checkStrictInventory(moisturizerRule, "Step 3: Moisturizer"),
-      checkStrictInventory(sunscreenRule, "Step 4: Sunscreen")
+      checkStrictInventory(cleanserRule, "Step 1: Cleansing"),
+      checkStrictInventory(moisturizerRule, "Step 3: Moisturizing"),
+      checkStrictInventory(sunscreenRule, "Step 4: Sun Protection")
     ]);
 
-    const selectedConcerns = safeConcerns.slice(0, 2);
-    const serumSteps = await Promise.all(
-      selectedConcerns.map(async (c, idx) => {
-        const rule = CLINICAL_RULES.serums[c] || CLINICAL_RULES.serums.dryness;
-        const dbProd = await checkStrictInventory(
-          rule,
-          idx === 0 ? "Step 2: Primary Serum" : "Step 2B: Secondary Serum"
-        );
-        return {
-          step: idx === 0 ? "Step 2: Primary Serum" : "Step 2B: Secondary Serum",
-          concern: c,
-          title: dbProd.title,
-          usage: rule.simpleTip,
-          product: dbProd
-        };
-      })
+    // Match Step 2 (Serums): Primary from 1st concern + Secondary from 2nd concern or skinType support
+    const primaryConcern = safeConcerns[0];
+    const secondaryConcern =
+      safeConcerns[1] ||
+      (CLINICAL_RULES.skinTypeSupportSerums[safeType] !== primaryConcern
+        ? CLINICAL_RULES.skinTypeSupportSerums[safeType]
+        : "dryness");
+
+    const primarySerumRule =
+      CLINICAL_RULES.serums[primaryConcern] || CLINICAL_RULES.serums.dryness;
+    const primarySerumProd = await checkStrictInventory(
+      primarySerumRule,
+      "Step 2: Primary Serum"
     );
+
+    const secondarySerumRule =
+      CLINICAL_RULES.serums[secondaryConcern] || CLINICAL_RULES.serums.dryness;
+    const excludeIds = primarySerumProd._id ? [primarySerumProd._id] : [];
+    const secondarySerumProd = await checkStrictInventory(
+      secondarySerumRule,
+      "Step 2B: Secondary Serum",
+      excludeIds
+    );
+
+    const serumSteps = [
+      {
+        step: "Step 2: Primary Serum",
+        concern: primaryConcern,
+        title: primarySerumProd.title,
+        usage: primarySerumRule.simpleTip,
+        product: primarySerumProd
+      }
+    ];
+
+    if (secondarySerumProd && secondarySerumProd.title !== primarySerumProd.title) {
+      serumSteps.push({
+        step: "Step 2B: Secondary Serum",
+        concern: secondaryConcern,
+        title: secondarySerumProd.title,
+        usage: secondarySerumRule.simpleTip,
+        product: secondarySerumProd
+      });
+    }
 
     const recommendedSteps = {
       cleanser: {
-        step: "Step 1: Cleanser",
+        step: "Step 1: Cleansing",
         title: cleanserProd.title,
         usage: cleanserRule.simpleTip,
         product: cleanserProd
       },
       serums: serumSteps,
       moisturizer: {
-        step: "Step 3: Moisturizer",
+        step: "Step 3: Moisturizing",
         title: moisturizerProd.title,
         usage: moisturizerRule.simpleTip,
         product: moisturizerProd
       },
       sunscreen: {
-        step: "Step 4: Sunscreen (AM)",
+        step: "Step 4: Sun Protection (AM)",
         title: sunscreenProd.title,
         usage: sunscreenRule.simpleTip,
         product: sunscreenProd
@@ -344,7 +535,7 @@ router.post("/", async (req, res) => {
     );
 
     const dermatologistRules = [
-      "Layer thinnest to thickest: Wash → Serum → Cream → Sunscreen (Morning only).",
+      "Follow the 4-step order thinnest to thickest: 1. Cleansing → 2. Serums → 3. Moisturizing → 4. Sun Protection (Morning only).",
       "Never sleep with makeup or sunscreen on — your pillowcase is not a makeup wipe!",
       "Sunscreen every morning is mandatory, even when Nairobi looks cloudy.",
       "Stay consistent for 28–42 days (one full skin cycle) before judging results."
