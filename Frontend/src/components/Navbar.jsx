@@ -114,6 +114,7 @@ const Navbar = () => {
     { name: "Home", path: "/" },
     { name: "Packages", path: "/packages" },
     { name: "Skincare", path: "/products/skincare" },
+    { name: "Skin Conditions", path: "/skin-conditions" },
     { name: "Skin Clinic", path: "/skin-clinic" },
     { name: "Skincare Timetable", path: "/skincare-timetable" },
   ];
@@ -144,12 +145,12 @@ const Navbar = () => {
           </div>
 
           {/* Left Side: Desktop Links (Home, Packages, Skincare) */}
-          <div className="hidden lg:flex items-center space-x-6 xl:space-x-7 ml-6">
+          <div className="hidden lg:flex items-center space-x-5 xl:space-x-6 ml-5">
             {navLinks.slice(0, 3).map((link) => (
               <Link
                 key={link.name}
                 to={link.path}
-                className={`text-[11px] font-bold tracking-[0.2em] uppercase transition-all duration-300 hover:text-[#D4AF37] whitespace-nowrap ${
+                className={`text-[11px] font-bold tracking-[0.18em] uppercase transition-all duration-300 hover:text-[#D4AF37] whitespace-nowrap ${
                   location.pathname === link.path ? "text-[#D4AF37]" : "text-white/90"
                 }`}
               >
@@ -159,7 +160,7 @@ const Navbar = () => {
           </div>
 
           {/* Desktop Search Bar */}
-          <div className="hidden md:flex items-center flex-1 max-w-md mx-6">
+          <div className="hidden md:flex items-center flex-1 max-w-xs lg:max-w-sm xl:max-w-md mx-5">
             <form onSubmit={handleSearchSubmit} className="relative w-full shadow-lg rounded-sm">
               <input
                 type="text"
@@ -180,27 +181,33 @@ const Navbar = () => {
             </form>
           </div>
 
-          {/* Right Side: Desktop Links (Skin Clinic, Planner) & Account/Cart */}
-          <div className="hidden md:flex items-center space-x-6 xl:space-x-7">
-            <div className="hidden lg:flex items-center space-x-6 xl:space-x-7">
-              {navLinks.slice(3).map((link) => (
-                <Link
-                  key={link.name}
-                  to={link.path}
-                  className={`text-[11px] font-bold tracking-[0.2em] uppercase transition-all duration-300 hover:text-[#D4AF37] whitespace-nowrap ${
-                    location.pathname === link.path 
-                      ? "text-[#D4AF37]" 
-                      : link.path === "/skin-clinic" 
-                        ? "text-[#D4AF37]/90 border-b border-[#D4AF37]/40 pb-0.5" 
-                        : "text-white/90"
-                  }`}
-                >
-                  {link.name}
-                </Link>
-              ))}
+          {/* Right Side: Desktop Links (Skin Conditions, Skin Clinic, Timetable) & Account/Cart */}
+          <div className="hidden md:flex items-center space-x-5 xl:space-x-6">
+            <div className="hidden lg:flex items-center space-x-5 xl:space-x-6">
+              {navLinks.slice(3).map((link) => {
+                const isActive =
+                  location.pathname === link.path ||
+                  (link.path === "/skin-guide" && location.pathname.startsWith("/skin-guide/"));
+
+                return (
+                  <Link
+                    key={link.name}
+                    to={link.path}
+                    className={`text-[11px] font-bold tracking-[0.18em] uppercase transition-all duration-300 hover:text-[#D4AF37] whitespace-nowrap ${
+                      isActive
+                        ? "text-[#D4AF37]"
+                        : link.path === "/skin-clinic"
+                          ? "text-[#D4AF37]/90 border-b border-[#D4AF37]/40 pb-0.5"
+                          : "text-white/90"
+                    }`}
+                  >
+                    {link.name}
+                  </Link>
+                );
+              })}
             </div>
             
-            <div className="flex items-center space-x-5 border-l border-white/15 pl-6">
+            <div className="flex items-center space-x-5 border-l border-white/15 pl-5">
               {user ? (
                 <Link to="/myaccount" title="My Account" className="text-white/90 hover:text-[#D4AF37] transition-colors">
                   <UserIcon className="w-5 h-5 stroke-[1.5]" />
@@ -282,22 +289,28 @@ const Navbar = () => {
         isMobileMenuOpen ? "max-h-screen opacity-100" : "max-h-0 opacity-0"
       }`}>
         <div className="px-6 py-8 space-y-5 flex flex-col items-center">
-          {navLinks.map((link) => (
-            <Link
-              key={link.name}
-              to={link.path}
-              onClick={() => setIsMobileMenuOpen(false)}
-              className={`text-base font-serif tracking-widest uppercase transition-colors ${
-                location.pathname === link.path 
-                  ? "text-[#D4AF37] font-bold" 
-                  : link.path === "/skin-clinic"
-                    ? "text-[#D4AF37]"
-                    : "text-white hover:text-[#D4AF37]"
-              }`}
-            >
-              {link.name}
-            </Link>
-          ))}
+          {navLinks.map((link) => {
+            const isActive =
+              location.pathname === link.path ||
+              (link.path === "/skin-conditions" && location.pathname.startsWith("/skin-conditions/"));
+
+            return (
+              <Link
+                key={link.name}
+                to={link.path}
+                onClick={() => setIsMobileMenuOpen(false)}
+                className={`text-base font-serif tracking-widest uppercase transition-colors ${
+                  isActive
+                    ? "text-[#D4AF37] font-bold"
+                    : link.path === "/skin-clinic"
+                      ? "text-[#D4AF37]"
+                      : "text-white hover:text-[#D4AF37]"
+                }`}
+              >
+                {link.name}
+              </Link>
+            );
+          })}
           
           {user && (
             <button 

@@ -22,6 +22,8 @@ import FAQ from "./pages/FAQ";
 import Shipping from "./pages/Shipping";
 import Returns from "./pages/Returns";
 import ContactUs from "./pages/Contact";
+import SkinGuide from "./pages/SkinGuide";
+import ConditionDetail from "./pages/ConditionDetail";
 
 function App() {
   const user = useSelector((state) => state.user);
@@ -77,8 +79,16 @@ function App() {
           element: <Timetable />,
         },
         {
+          path: "/skin-conditions",
+          element: <SkinGuide />,
+        },
+                {
           path: "/skin-clinic",
           element: <SkinClinic />,
+        },
+        {
+          path: "/skin-guide/:slug",
+          element: <ConditionDetail />,
         },
         {
           path: "/myaccount",
