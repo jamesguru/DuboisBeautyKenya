@@ -1,3 +1,4 @@
+import express from "express";
 import {
   createBundle,
   updateBundle,
@@ -7,26 +8,28 @@ import {
   createCustomBundle,
   getUserCustomBundles,
   addProductToBundle,
-  removeProductFromBundle
+  removeProductFromBundle,
+  addBundleReview,
+  deleteBundleReview,
+  seedInitialReviews,
 } from "../controller/bundle.controller.js";
-import express from "express";
 
 
 const router = express.Router();
 
-// Public routes
+router.post("/", createBundle);
+router.put("/:id",updateBundle);
+router.delete("/:id", deleteBundle);
 router.get("/", getAllBundles);
 router.get("/:id", getBundle);
 
-// Protected routes (Admin for prebuilt bundles)
-router.post("/",  createBundle);
-router.put("/:id",updateBundle);
-router.delete("/:id", deleteBundle);
+router.post("/custom", createCustomBundle);
+router.get("/custom/my-bundles",  getUserCustomBundles);
+router.post("/:bundleId/products/:productId",  addProductToBundle);
+router.delete("/:bundleId/products/:productId", removeProductFromBundle);
 
-// Custom bundle routes
-router.post("/custom/create", createCustomBundle);
-router.get("/user/custom", getUserCustomBundles);
-router.post("/:bundleId/products/:productId", addProductToBundle);
-router.delete("/:bundleId/products/:productId",  removeProductFromBundle);
+router.post("/:id/reviews", addBundleReview);
+router.delete("/:id/reviews/:reviewId", deleteBundleReview);
+router.post("/:id/seed-reviews",seedInitialReviews);
 
 export default router;

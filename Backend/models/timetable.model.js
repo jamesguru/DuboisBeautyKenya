@@ -25,7 +25,7 @@ const timetableSchema = new mongoose.Schema({
   concerns: [
     {
       type: String,
-      enum: ["acne", "aging", "darkSpots", "redness", "dryness", "oiliness"]
+      enum: []
     }
   ],
   morningTime: {
