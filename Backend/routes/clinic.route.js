@@ -6,9 +6,8 @@ import {
   getClinicAssessmentById,
   updateAssessmentStatus,
   deleteAssessment,
-  getUserAssessments
+  getUserAssessments,
 } from "../controller/clinic.controller.js";
-
 
 // Public route - anyone can submit assessment (no authentication required)
 router.post("/", createClinicAssessment);
@@ -16,7 +15,7 @@ router.post("/", createClinicAssessment);
 // User routes (require authentication)
 router.get("/my-assessments", getUserAssessments);
 
-// Admin routes (require admin authentication)
+// Admin routes
 router.get("/", getAllClinicAssessments);
 router.get("/:id", getClinicAssessmentById);
 router.put("/:id", updateAssessmentStatus);

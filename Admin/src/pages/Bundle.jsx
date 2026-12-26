@@ -17,12 +17,12 @@ import {
   FaTimes,
   FaUpload,
   FaSpinner,
+  FaYoutube,
 } from "react-icons/fa";
 import { userRequest } from "../requestMethods";
 
-// Update these with your Cloudinary details if needed
 const CLOUDINARY_CLOUD_NAME = "dap91fhxh";
-const CLOUDINARY_UPLOAD_PRESET = "uploads"; // e.g., your unsigned upload preset
+const CLOUDINARY_UPLOAD_PRESET = "uploads";
 
 const SKIN_TYPE_OPTIONS = ["Dry", "Normal", "Combination", "Oily", "Sensitive"];
 const AGE_BRACKET_OPTIONS = ["20-30", "30-40", "50-60+", "All Ages"];
@@ -36,11 +36,22 @@ const CONCERN_OPTIONS = [
 ];
 const BADGE_OPTIONS = ["", "BEST VALUE", "POPULAR", "PREMIUM", "NEW", "BEST SELLER"];
 
+const getYouTubeEmbedUrl = (url) => {
+  if (!url) return null;
+  const match = url.match(
+    /(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/
+  );
+  return match
+    ? `https://www.youtube-nocookie.com/embed/${match[1]}?rel=0`
+    : null;
+};
+
 const EMPTY_FORM = {
   name: "",
   sku: "",
   description: "",
   image: "",
+  videoUrl: "",
   badge: "",
   originalPrice: "",
   discountedPrice: "",
@@ -50,7 +61,7 @@ const EMPTY_FORM = {
   bonusGift: "FREE Luxury Hand Cream + Printed 2-3 Page AM/PM Routine Timetable",
   stockLeft: 5,
   isPrebuilt: true,
-  products: [], // Array of { productId, title, desc, img, originalPrice, discountedPrice, quantity }
+  products: [],
 };
 
 const Bundles = () => {
@@ -64,7 +75,6 @@ const Bundles = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 9;
 
-  // Modal & Form State
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [formData, setFormData] = useState(EMPTY_FORM);
@@ -109,7 +119,6 @@ const Bundles = () => {
     setCurrentPage(1);
   }, [searchTerm, activeTab]);
 
-  // Filtered store products for the modal product picker
   const filteredStoreProducts = useMemo(() => {
     if (!productSearch.trim()) return allProducts.slice(0, 12);
     const q = productSearch.toLowerCase();
@@ -120,7 +129,6 @@ const Bundles = () => {
     );
   }, [allProducts, productSearch]);
 
-  // Handle direct hero image file upload to Cloudinary
   const handleImageFileUpload = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -157,7 +165,6 @@ const Bundles = () => {
     }
   };
 
-  // Add a product into the bundle form
   const handleAddProductToForm = (product) => {
     setFormData((prev) => {
       const exists = prev.products.some(
@@ -192,7 +199,6 @@ const Bundles = () => {
     });
   };
 
-  // Remove a product from the bundle form
   const handleRemoveProductFromForm = (productId) => {
     setFormData((prev) => {
       const updatedProducts = prev.products.filter(
@@ -237,6 +243,7 @@ const Bundles = () => {
       sku: bundle.sku || "",
       description: bundle.description || "",
       image: bundle.image || "",
+      videoUrl: bundle.videoUrl || "",
       badge: bundle.badge || "",
       originalPrice: bundle.originalPrice ?? "",
       discountedPrice: bundle.discountedPrice ?? "",
@@ -280,8 +287,14 @@ const Bundles = () => {
       return;
     }
 
+    if (formData.videoUrl.trim() && !getYouTubeEmbedUrl(formData.videoUrl.trim())) {
+      showNotice("Please enter a valid YouTube video URL (watch, youtu.be, or shorts).", "error");
+      return;
+    }
+
     const payload = {
       ...formData,
+      videoUrl: formData.videoUrl.trim(),
       badge: formData.badge || null,
       originalPrice: Number(formData.originalPrice) || 0,
       discountedPrice: Number(formData.discountedPrice) || 0,
@@ -400,6 +413,7 @@ const Bundles = () => {
   };
 
   const formatPrice = (price) => `KES ${(price || 0).toLocaleString()}`;
+  const previewEmbedUrl = getYouTubeEmbedUrl(formData.videoUrl);
 
   return (
     <div className="flex-1 p-6 md:p-10 bg-[#FAF9F6] min-h-screen relative">
@@ -426,7 +440,7 @@ const Bundles = () => {
                   Dubois Admin Suite
                 </p>
                 <h2 className="text-xl font-serif font-bold">
-                  {editingId ? "Edit Bundle & Products" : "Add New Bundle"}
+                  {editingId ? "Edit Bundle, Video & Products" : "Add New Bundle"}
                 </h2>
               </div>
               <button
@@ -539,6 +553,37 @@ const Bundles = () => {
                 )}
               </div>
 
+              {/* YOUTUBE HOW-TO VIDEO URL + LIVE PREVIEW */}
+              <div className="bg-[#FAF9F6] border border-[#023020]/15 p-4 rounded-sm space-y-3">
+                <label className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-[#023020]">
+                  <FaYoutube className="text-red-600 text-sm" />
+                  How-To YouTube Video URL (Optional)
+                </label>
+                <input
+                  type="text"
+                  value={formData.videoUrl}
+                  onChange={(e) => setFormData({ ...formData, videoUrl: e.target.value })}
+                  placeholder="https://www.youtube.com/watch?v=... or https://youtu.be/... or Shorts link"
+                  className="w-full border border-[#023020]/20 bg-white px-3 py-2.5 text-sm rounded-sm focus:outline-none focus:border-[#D4AF37]"
+                />
+                {formData.videoUrl.trim() && !previewEmbedUrl && (
+                  <p className="text-[11px] text-red-600 font-medium">
+                    Invalid YouTube link. Please paste a standard watch, youtu.be, or Shorts URL.
+                  </p>
+                )}
+                {previewEmbedUrl && (
+                  <div className="aspect-video w-full rounded-sm overflow-hidden border border-[#D4AF37]/40 bg-black">
+                    <iframe
+                      src={previewEmbedUrl}
+                      title="YouTube How-To Video Preview"
+                      className="w-full h-full"
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                      allowFullScreen
+                    />
+                  </div>
+                )}
+              </div>
+
               {/* INCLUDE PRODUCTS IN BUNDLE */}
               <div className="bg-[#FAF9F6] border border-[#023020]/15 p-4 rounded-sm space-y-3">
                 <div className="flex items-center justify-between">
@@ -550,7 +595,6 @@ const Bundles = () => {
                   </span>
                 </div>
 
-                {/* Currently Added Products */}
                 {formData.products.length > 0 && (
                   <div className="space-y-2 max-h-40 overflow-y-auto pr-1">
                     {formData.products.map((p) => {
@@ -586,7 +630,6 @@ const Bundles = () => {
                   </div>
                 )}
 
-                {/* Search & Add Products */}
                 <div className="relative">
                   <FaSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-[#023020]/40 text-xs" />
                   <input
@@ -746,7 +789,7 @@ const Bundles = () => {
                 </div>
               </div>
 
-              {/* Target Concerns (Defaults to Glow) */}
+              {/* Target Concerns */}
               <div>
                 <label className="block text-[11px] font-bold uppercase tracking-wider text-[#023020] mb-1">
                   Target Concern(s)
@@ -825,7 +868,7 @@ const Bundles = () => {
               Beauty Bundles &amp; Sets
             </h1>
             <p className="text-sm text-[#023020]/65 mt-1">
-              Upload hero images, pick included products, and set skin type, age bracket &amp; concerns.
+              Upload hero images, attach YouTube how-to videos, pick products &amp; set matching rules.
             </p>
           </div>
 
@@ -1015,6 +1058,12 @@ const Bundles = () => {
                       {savings > 0 && (
                         <div className="absolute bottom-3 left-3 bg-[#D4AF37] text-[#023020] px-2.5 py-1 rounded-sm text-[11px] font-bold uppercase tracking-wider shadow">
                           Save KES {savings.toLocaleString()}
+                        </div>
+                      )}
+
+                      {bundle.videoUrl && getYouTubeEmbedUrl(bundle.videoUrl) && (
+                        <div className="absolute bottom-3 right-3 bg-red-600 text-white px-2.5 py-1 rounded-sm text-[10px] font-bold uppercase tracking-wider shadow flex items-center gap-1">
+                          <FaYoutube /> Video
                         </div>
                       )}
                     </div>

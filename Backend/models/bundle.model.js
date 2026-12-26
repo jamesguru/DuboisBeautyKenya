@@ -57,6 +57,12 @@ const BundleSchema = mongoose.Schema(
       type: String,
       required: true,
     },
+    // Optional YouTube "How-To" Video URL (watch, youtu.be, or shorts)
+    videoUrl: {
+      type: String,
+      trim: true,
+      default: "",
+    },
     badge: {
       type: String,
       enum: ["BEST VALUE", "POPULAR", "PREMIUM", "NEW", "BEST SELLER", null],

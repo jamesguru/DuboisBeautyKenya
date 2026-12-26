@@ -55,6 +55,7 @@ const createBundle = asyncHandler(async (req, res) => {
     sku,
     description,
     image,
+    videoUrl,
     badge,
     originalPrice,
     discountedPrice,
@@ -84,6 +85,7 @@ const createBundle = asyncHandler(async (req, res) => {
     sku,
     description,
     image: image || USER_PRESET_IMAGES[0],
+    videoUrl: videoUrl?.trim() || "",
     badge: badge || null,
     originalPrice: Number(originalPrice),
     discountedPrice: Number(discountedPrice),
@@ -115,6 +117,9 @@ const updateBundle = asyncHandler(async (req, res) => {
 
   if ("concern" in updateData) {
     updateData.concern = normalizeConcerns(updateData.concern);
+  }
+  if ("videoUrl" in updateData) {
+    updateData.videoUrl = updateData.videoUrl?.trim() || "";
   }
 
   const updatedBundle = await Bundle.findByIdAndUpdate(
@@ -157,7 +162,7 @@ const getBundle = asyncHandler(async (req, res) => {
   res.status(200).json(bundle);
 });
 
-// GET ALL BUNDLES (Supports type=prebuilt | custom)
+// GET ALL BUNDLES
 const getAllBundles = asyncHandler(async (req, res) => {
   const { type, category, concern: skinConcern, skintype, ageBracket, search } =
     req.query;
@@ -170,28 +175,17 @@ const getAllBundles = asyncHandler(async (req, res) => {
     filter.isPrebuilt = false;
   }
 
-  if (category) {
-    filter.categories = { $in: [category] };
-  }
-
-  if (skinConcern) {
-    filter.concern = { $in: [skinConcern] };
-  }
-
-  if (skintype) {
-    filter.skintype = { $in: [skintype] };
-  }
-
-  if (ageBracket) {
-    filter.ageBracket = ageBracket;
-  }
+  if (category) filter.categories = { $in: [category] };
+  if (skinConcern) filter.concern = { $in: [skinConcern] };
+  if (skintype) filter.skintype = { $in: [skintype] };
+  if (ageBracket) filter.ageBracket = ageBracket;
 
   if (search) {
     filter.$or = [
-      { name: { $regex: search, $options: "i" } },
-      { description: { $regex: search, $options: "i" } },
-      { sku: { $regex: search, $options: "i" } },
-      { creatorName: { $regex: search, $options: "i" } },
+      { name: { $regex: search,$options: "i" } },
+      { description: { $regex: search,$options: "i" } },
+      { sku: { $regex: search,$options: "i" } },
+      { creatorName: { $regex: search,$options: "i" } },
     ];
   }
 
@@ -210,11 +204,12 @@ const createCustomBundle = asyncHandler(async (req, res) => {
     creatorName,
     description,
     image,
+    videoUrl,
     ageBracket,
     skintype,
     concern,
     productIds,
-    selectedStepMap, // optional { productId: "Cleanser" }
+    selectedStepMap,
   } = req.body;
 
   if (!productIds || !Array.isArray(productIds) || productIds.length === 0) {
@@ -230,7 +225,8 @@ const createCustomBundle = asyncHandler(async (req, res) => {
   }
 
   const originalPrice = products.reduce(
-    (total, product) => total + Number(product.originalPrice || product.discountedPrice || 0),
+    (total, product) =>
+      total + Number(product.originalPrice || product.discountedPrice || 0),
     0
   );
 
@@ -278,6 +274,7 @@ const createCustomBundle = asyncHandler(async (req, res) => {
       description?.trim() ||
       `Custom skincare ritual curated by ${resolvedCreator} for glowing, healthy skin.`,
     image: resolvedImage,
+    videoUrl: videoUrl?.trim() || "",
     badge: "NEW",
     originalPrice,
     discountedPrice,
@@ -416,7 +413,7 @@ const removeProductFromBundle = asyncHandler(async (req, res) => {
   res.status(200).json(bundle);
 });
 
-// ADD CUSTOMER REVIEW & RATING (Safe for req.user)
+// ADD CUSTOMER REVIEW & RATING
 const addBundleReview = asyncHandler(async (req, res) => {
   const { name, location, rating, comment, userId } = req.body;
   const bundle = await Bundle.findById(req.params.id);

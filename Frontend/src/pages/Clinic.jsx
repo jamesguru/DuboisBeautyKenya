@@ -13,7 +13,8 @@ import {
   FaTrashAlt,
   FaCalendarAlt,
   FaUserMd,
-  FaWhatsapp
+  FaWhatsapp,
+  FaShieldAlt,
 } from "react-icons/fa";
 import { paymentRequest, userRequest } from "../requestMethods";
 
@@ -36,9 +37,16 @@ const SkinClinic = () => {
     name: currentUser?.name || "",
     email: currentUser?.email || "",
     phone: formatKenyanPhone(currentUser?.phone || ""),
+    ageBracket: "20-30",
+    washTest: "",
     skinType: "combination",
-    concerns: ["darkSpots"],
-    notes: ""
+    sensitivity: "no",
+    concerns: ["Dark Spots & Hyperpigmentation"],
+    currentRoutine: "",
+    allergies: "",
+    isPregnantOrBreastfeeding: "no",
+    usingPrescriptionCreams: "",
+    notes: "",
   });
 
   const [photos, setPhotos] = useState([]); // { name, file, preview }
@@ -55,14 +63,13 @@ const SkinClinic = () => {
   const [submissionComplete, setSubmissionComplete] = useState(false);
   const [paymentPaid, setPaymentPaid] = useState(false);
 
-  // Sync user details if logged in
   useEffect(() => {
     if (currentUser) {
       setFormData((prev) => ({
         ...prev,
         name: prev.name || currentUser.name || "",
         email: prev.email || currentUser.email || "",
-        phone: prev.phone || formatKenyanPhone(currentUser.phone || "")
+        phone: prev.phone || formatKenyanPhone(currentUser.phone || ""),
       }));
     }
   }, [currentUser]);
@@ -104,7 +111,10 @@ const SkinClinic = () => {
       return { isValid: false, message: "Kenyan phone number is required" };
     }
     if (!kenyanRegex.test(cleanedPhone)) {
-      return { isValid: false, message: "Enter a valid Kenyan phone number (e.g. 254712345678)" };
+      return {
+        isValid: false,
+        message: "Enter a valid Kenyan phone number (e.g. 254712345678)",
+      };
     }
 
     let formatted = cleanedPhone;
@@ -121,37 +131,82 @@ const SkinClinic = () => {
     setFormData((prev) => ({ ...prev, phone: formatted }));
   };
 
+  const washTestOptions = [
+    {
+      id: "Shiny all over (Oily)",
+      label: "Shiny all over",
+      mappedSkinType: "oily",
+    },
+    {
+      id: "Forehead & nose shiny only (Combination)",
+      label: "Shiny on forehead & nose only",
+      mappedSkinType: "combination",
+    },
+    {
+      id: "Tight, rough or flaky (Dry)",
+      label: "Tight, rough or flaky",
+      mappedSkinType: "dry",
+    },
+    {
+      id: "Balanced & comfortable (Normal)",
+      label: "Balanced & comfortable",
+      mappedSkinType: "normal",
+    },
+  ];
+
+  const sensitivityOptions = [
+    { id: "no", label: "No, rarely reacts" },
+    { id: "sometimes", label: "Sometimes stings/itches" },
+    { id: "yes", label: "Yes, very sensitive" },
+  ];
+
+  const ageOptions = [
+    { id: "20-30", label: "20 – 30 yrs" },
+    { id: "30-40", label: "30 – 40 yrs" },
+    { id: "50-60+", label: "50 – 60+ yrs" },
+  ];
+
   const skinTypeOptions = [
     { id: "dry", label: "Dry" },
     { id: "oily", label: "Oily" },
     { id: "combination", label: "Combination" },
     { id: "normal", label: "Normal" },
-    { id: "sensitive", label: "Sensitive" }
+    { id: "sensitive", label: "Sensitive" },
   ];
 
   const concernOptions = [
-    { id: "darkSpots", label: "Dark Spots & Hyperpigmentation" },
-    { id: "acne", label: "Acne, Pimples & Breakouts" },
-    { id: "dryness", label: "Dryness & Flaking" },
-    { id: "oiliness", label: "Excess Oil & Enlarged Pores" },
-    { id: "aging", label: "Fine Lines & Uneven Texture" },
-    { id: "redness", label: "Sensitivity & Barrier Damage" }
+    "Dark Spots & Hyperpigmentation",
+    "Acne, Pimples & Breakouts",
+    "Small Texture Bumps / Closed Comedones",
+    "Excess Oil & Large Pores",
+    "Dullness & Uneven Tone",
+    "Dryness & Flaking",
+    "Fine Lines & Aging",
+    "Razor Bumps / Ingrown Hairs",
+    "Sensitivity & Barrier Damage",
   ];
 
-  const toggleConcern = (id) => {
+  const handleWashTestSelect = (option) => {
+    setFormData((prev) => ({
+      ...prev,
+      washTest: option.id,
+      skinType: prev.sensitivity === "yes" ? "sensitive" : option.mappedSkinType,
+    }));
+  };
+
+  const toggleConcern = (label) => {
     setFormData((prev) => {
-      const exists = prev.concerns.includes(id);
+      const exists = prev.concerns.includes(label);
       if (exists && prev.concerns.length === 1) return prev;
       return {
         ...prev,
         concerns: exists
-          ? prev.concerns.filter((c) => c !== id)
-          : [...prev.concerns, id]
+          ? prev.concerns.filter((c) => c !== label)
+          : [...prev.concerns, label],
       };
     });
   };
 
-  // Store raw File objects alongside preview URLs
   const handlePhotoUpload = (e) => {
     const files = Array.from(e.target.files || []);
     if (files.length === 0) return;
@@ -176,8 +231,8 @@ const SkinClinic = () => {
         {
           name: file.name,
           file,
-          preview: URL.createObjectURL(file)
-        }
+          preview: URL.createObjectURL(file),
+        },
       ]);
     });
 
@@ -188,7 +243,6 @@ const SkinClinic = () => {
     setPhotos((prev) => prev.filter((_, i) => i !== index));
   };
 
-  // Upload a single image file directly to Cloudinary
   const uploadToCloudinary = async (file) => {
     const data = new FormData();
     data.append("file", file);
@@ -198,7 +252,7 @@ const SkinClinic = () => {
       `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/image/upload`,
       {
         method: "POST",
-        body: data
+        body: data,
       }
     );
 
@@ -209,7 +263,6 @@ const SkinClinic = () => {
     return json.secure_url;
   };
 
-  // Launch Pesapal KES 350 payment for an already-created /clinic request
   const initiatePesapalPayment = async (referenceId, formattedPhone) => {
     const paymentData = {
       email: formData.email.trim(),
@@ -218,7 +271,7 @@ const SkinClinic = () => {
       first_name: formData.name.trim().split(" ")[0],
       last_name: formData.name.trim().split(" ").slice(1).join(" ") || "Client",
       amount: ASSESSMENT_FEE_KES,
-      description: `Dubois Beauty Skin Photo Assessment - ${formData.name.trim()}`
+      description: `Dubois Beauty Skin Photo Assessment - ${formData.name.trim()}`,
     };
 
     const paymentResponse = await paymentRequest.post("/payment", paymentData);
@@ -227,11 +280,12 @@ const SkinClinic = () => {
       setShowPaymentIframe(true);
       setIsIframeLoading(true);
     } else {
-      toast.info("Assessment saved! You can complete the KES 350 payment anytime below.");
+      toast.info(
+        "Assessment saved! You can complete the KES 350 payment anytime below."
+      );
     }
   };
 
-  // 1. Upload photos to Cloudinary -> 2. Create request on /clinic -> 3. Ask for KES 350 payment
   const handlePayAndSubmitAssessment = async (e) => {
     e.preventDefault();
 
@@ -257,26 +311,31 @@ const SkinClinic = () => {
     try {
       const formattedPhone = phoneValidation.formatted;
 
-      // Step 1: Upload photos to Cloudinary
       setStatusText(`Uploading ${photos.length} photo(s)...`);
       const cloudinaryUrls = await Promise.all(
         photos.map((item) => uploadToCloudinary(item.file))
       );
       setUploadedUrls(cloudinaryUrls);
 
-      // Step 2: Create request on existing /clinic endpoint (never blocked by payment)
       setStatusText("Submitting your skin assessment request...");
       const clinicPayload = {
         userId: currentUser?._id || "",
         name: formData.name.trim(),
         email: formData.email.trim(),
         phone: formattedPhone,
+        ageBracket: formData.ageBracket,
+        washTest: formData.washTest,
         skinType: formData.skinType,
+        sensitivity: formData.sensitivity,
         concerns: formData.concerns,
+        currentRoutine: formData.currentRoutine.trim(),
+        allergies: formData.allergies.trim(),
+        isPregnantOrBreastfeeding: formData.isPregnantOrBreastfeeding,
+        usingPrescriptionCreams: formData.usingPrescriptionCreams.trim(),
         notes: formData.notes.trim(),
         photos: cloudinaryUrls,
-        images: cloudinaryUrls, // included in case /clinic schema expects `images` or `photos`
-        fee: ASSESSMENT_FEE_KES
+        images: cloudinaryUrls,
+        fee: ASSESSMENT_FEE_KES,
       };
 
       const clinicRes = await userRequest.post("/clinic", clinicPayload);
@@ -287,15 +346,18 @@ const SkinClinic = () => {
 
       setCurrentReferenceId(referenceId);
       setSubmissionComplete(true);
-      toast.success("Skin assessment request submitted! Opening KES 350 payment...");
+      toast.success(
+        "Skin assessment request submitted! Opening KES 350 payment..."
+      );
 
-      // Step 3: Ask for payment via Pesapal (wrapped so payment errors never block the submitted request)
       try {
         setStatusText("Opening Pesapal payment...");
         await initiatePesapalPayment(referenceId, formattedPhone);
       } catch (payError) {
         console.error("Pesapal launch warning:", payError);
-        toast.info("Your photos were submitted! Tap 'Pay KES 350 Now' to complete payment.");
+        toast.info(
+          "Your photos were submitted! Tap 'Pay KES 350 Now' to complete payment."
+        );
       }
     } catch (error) {
       console.error("Skin assessment submission error:", error);
@@ -361,7 +423,6 @@ const SkinClinic = () => {
       )}
 
       <div className="max-w-5xl mx-auto space-y-10">
-        
         {/* Page Header */}
         <div className="text-center">
           <span className="text-[#D4AF37] text-xs font-bold tracking-[0.25em] uppercase block mb-2">
@@ -371,18 +432,21 @@ const SkinClinic = () => {
             Personal Skin Photo Assessment
           </h1>
           <p className="text-sm md:text-base text-[#023020]/70 max-w-2xl mx-auto">
-            Upload up to 3 clear photos of your skin in natural daylight. Our skincare specialist will review your photos and send your custom diagnosis & product prescription via WhatsApp and Email.
+            Upload up to 3 clear photos of your skin in natural daylight and answer 6 quick questions so our specialist can send you the right routine on the very first reply.
           </p>
         </div>
 
-        {/* Free Timetable vs Paid Photo Assessment Comparison Strip */}
+        {/* Free Timetable Comparison Strip */}
         <div className="bg-[#023020] text-white rounded-sm p-5 md:p-6 border-b-4 border-[#D4AF37] shadow-lg flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
           <div>
             <span className="text-[#D4AF37] text-[10px] font-bold uppercase tracking-[0.2em] block mb-1">
               Want a Free Instant Chart Instead?
             </span>
             <p className="text-xs md:text-sm text-white/85">
-              Our automated <strong>7-Day Skincare Timetable</strong> is <strong>100% Free</strong>. The <strong>KES {ASSESSMENT_FEE_KES}</strong> fee below is only for a personal human review of your uploaded skin photos.
+              Our automated <strong>7-Day Skincare Timetable</strong> is{" "}
+              <strong>100% Free</strong>. The{" "}
+              <strong>KES {ASSESSMENT_FEE_KES}</strong> fee below is only for a
+              personal human review of your uploaded skin photos.
             </p>
           </div>
           <Link
@@ -395,7 +459,6 @@ const SkinClinic = () => {
         </div>
 
         {submissionComplete ? (
-          /* SUBMITTED ASSESSMENT VIEW (WITH PAY NOW BUTTON IF NOT YET PAID) */
           <div className="bg-white rounded-sm shadow-xl border-2 border-[#D4AF37] p-8 md:p-12 text-center space-y-6">
             <div className="w-16 h-16 bg-[#023020] text-[#D4AF37] rounded-full flex items-center justify-center mx-auto shadow-lg">
               <FaCheckCircle className="text-3xl" />
@@ -436,7 +499,7 @@ const SkinClinic = () => {
 
               <a
                 href={`https://wa.me/254727632051?text=${encodeURIComponent(
-                  `Hi Dubois Beauty! I submitted my Skin Photo Assessment (Ref: ${currentReferenceId}).\nName: ${formData.name}\nSkin Type: ${formData.skinType}\nConcerns: ${formData.concerns.join(", ")}\nPhotos:\n${uploadedUrls.join("\n")}`
+                  `Hi Dubois Beauty! I submitted my Skin Photo Assessment (Ref: ${currentReferenceId}).\nName: ${formData.name}\nAge: ${formData.ageBracket} yrs\nWash Test: ${formData.washTest || formData.skinType}\nSensitivity: ${formData.sensitivity}\nConcerns: ${formData.concerns.join(", ")}\nPregnant/Breastfeeding: ${formData.isPregnantOrBreastfeeding}\nPhotos:\n${uploadedUrls.join("\n")}`
                 )}`}
                 target="_blank"
                 rel="noopener noreferrer"
@@ -456,14 +519,12 @@ const SkinClinic = () => {
             </div>
           </div>
         ) : (
-          /* PHOTO ASSESSMENT & KES 350 PAYMENT FORM */
           <form
             onSubmit={handlePayAndSubmitAssessment}
             className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start"
           >
-            {/* Left 2 Columns: Photos & Skin Details */}
-            <div className="lg:col-span-2 bg-white rounded-sm shadow-xl border border-[#023020]/10 p-6 md:p-8 space-y-7">
-              
+            {/* Left 2 Columns */}
+            <div className="lg:col-span-2 bg-white rounded-sm shadow-xl border border-[#023020]/10 p-6 md:p-8 space-y-8">
               {/* Step 1: Upload Skin Photos */}
               <div>
                 <h2 className="text-lg font-serif font-bold text-[#023020] mb-1 flex items-center gap-2">
@@ -530,7 +591,9 @@ const SkinClinic = () => {
                       type="text"
                       required
                       value={formData.name}
-                      onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                      onChange={(e) =>
+                        setFormData({ ...formData, name: e.target.value })
+                      }
                       placeholder="e.g. Amina Hassan"
                       className="w-full px-3.5 py-3 bg-[#FAF9F6] border border-[#023020]/20 rounded-sm text-sm text-[#023020] focus:outline-none focus:border-[#D4AF37]"
                     />
@@ -547,7 +610,9 @@ const SkinClinic = () => {
                       onChange={handlePhoneChange}
                       placeholder="254712345678"
                       className={`w-full px-3.5 py-3 bg-[#FAF9F6] border rounded-sm text-sm text-[#023020] focus:outline-none ${
-                        phoneError ? "border-red-400" : "border-[#023020]/20 focus:border-[#D4AF37]"
+                        phoneError
+                          ? "border-red-400"
+                          : "border-[#023020]/20 focus:border-[#D4AF37]"
                       }`}
                     />
                     {phoneError && (
@@ -563,7 +628,9 @@ const SkinClinic = () => {
                       type="email"
                       required
                       value={formData.email}
-                      onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                      onChange={(e) =>
+                        setFormData({ ...formData, email: e.target.value })
+                      }
                       placeholder="amina@gmail.com"
                       className="w-full px-3.5 py-3 bg-[#FAF9F6] border border-[#023020]/20 rounded-sm text-sm text-[#023020] focus:outline-none focus:border-[#D4AF37]"
                     />
@@ -571,69 +638,260 @@ const SkinClinic = () => {
                 </div>
               </div>
 
-              {/* Step 3: Skin Type, Concerns & Notes */}
-              <div>
-                <h2 className="text-lg font-serif font-bold text-[#023020] mb-3 pb-2 border-b border-[#023020]/10">
-                  3. Select Your Skin Type, Concerns & Notes
+              {/* Step 3: 6-Question Standardized Intake */}
+              <div className="space-y-6">
+                <h2 className="text-lg font-serif font-bold text-[#023020] pb-2 border-b border-[#023020]/10">
+                  3. Quick 6-Question Skin Intake
                 </h2>
 
-                <label className="block text-xs font-bold uppercase tracking-wider text-[#023020] mb-2">
-                  Skin Type
-                </label>
-                <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 mb-5">
-                  {skinTypeOptions.map((st) => {
-                    const active = formData.skinType === st.id;
-                    return (
-                      <button
-                        type="button"
-                        key={st.id}
-                        onClick={() => setFormData({ ...formData, skinType: st.id })}
-                        className={`py-2.5 px-3 rounded-sm border text-xs font-bold uppercase tracking-wider transition-all ${
-                          active
-                            ? "bg-[#023020] border-[#023020] text-[#D4AF37]"
-                            : "bg-[#FAF9F6] border-[#023020]/15 text-[#023020] hover:border-[#D4AF37]"
-                        }`}
-                      >
-                        {st.label}
-                      </button>
-                    );
-                  })}
+                {/* Q1: 1-Hour Wash Test */}
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-[#023020] mb-1">
+                    Q1. 1-Hour Wash Test
+                  </label>
+                  <p className="text-[11px] text-[#023020]/60 mb-2.5">
+                    After washing your face and applying nothing for 1 hour, how does your skin feel?
+                  </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    {washTestOptions.map((opt) => {
+                      const active = formData.washTest === opt.id;
+                      return (
+                        <button
+                          type="button"
+                          key={opt.id}
+                          onClick={() => handleWashTestSelect(opt)}
+                          className={`p-3 rounded-sm border text-left text-xs font-bold transition-all ${
+                            active
+                              ? "bg-[#023020] border-[#023020] text-[#D4AF37]"
+                              : "bg-[#FAF9F6] border-[#023020]/15 text-[#023020] hover:border-[#D4AF37]"
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
 
-                <label className="block text-xs font-bold uppercase tracking-wider text-[#023020] mb-2">
-                  Skin Concerns
-                </label>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-5">
-                  {concernOptions.map((item) => {
-                    const active = formData.concerns.includes(item.id);
-                    return (
-                      <button
-                        type="button"
-                        key={item.id}
-                        onClick={() => toggleConcern(item.id)}
-                        className={`p-3 rounded-sm border flex items-center justify-between text-left transition-all ${
-                          active
-                            ? "bg-[#023020] border-[#023020] text-[#D4AF37]"
-                            : "bg-[#FAF9F6] border-[#023020]/15 text-[#023020] hover:border-[#D4AF37]"
-                        }`}
-                      >
-                        <span className="text-xs font-bold">{item.label}</span>
-                        {active && <FaCheckCircle className="shrink-0 ml-2" />}
-                      </button>
-                    );
-                  })}
+                {/* Q2: Sensitivity */}
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-[#023020] mb-2">
+                    Q2. Sensitivity — Do new products usually sting, burn, or itch?
+                  </label>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    {sensitivityOptions.map((opt) => {
+                      const active = formData.sensitivity === opt.id;
+                      return (
+                        <button
+                          type="button"
+                          key={opt.id}
+                          onClick={() =>
+                            setFormData((prev) => ({
+                              ...prev,
+                              sensitivity: opt.id,
+                              skinType: opt.id === "yes" ? "sensitive" : prev.skinType,
+                            }))
+                          }
+                          className={`py-2.5 px-3 rounded-sm border text-xs font-bold transition-all ${
+                            active
+                              ? "bg-[#023020] border-[#023020] text-[#D4AF37]"
+                              : "bg-[#FAF9F6] border-[#023020]/15 text-[#023020] hover:border-[#D4AF37]"
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
 
-                <label className="block text-xs font-bold uppercase tracking-wider text-[#023020] mb-1.5">
-                  Notes / Products You Currently Use (Optional)
-                </label>
-                <textarea
-                  rows={3}
-                  value={formData.notes}
-                  onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-                  placeholder="Tell us how long you've had these concerns, any allergies, or creams you're currently using..."
-                  className="w-full px-3.5 py-3 bg-[#FAF9F6] border border-[#023020]/20 rounded-sm text-sm text-[#023020] focus:outline-none focus:border-[#D4AF37]"
-                />
+                {/* Confirm Skin Type */}
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-[#023020] mb-2">
+                    Best Match Skin Type (Auto-filled from Q1/Q2, editable)
+                  </label>
+                  <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                    {skinTypeOptions.map((st) => {
+                      const active = formData.skinType === st.id;
+                      return (
+                        <button
+                          type="button"
+                          key={st.id}
+                          onClick={() =>
+                            setFormData({ ...formData, skinType: st.id })
+                          }
+                          className={`py-2.5 px-3 rounded-sm border text-xs font-bold uppercase tracking-wider transition-all ${
+                            active
+                              ? "bg-[#023020] border-[#023020] text-[#D4AF37]"
+                              : "bg-[#FAF9F6] border-[#023020]/15 text-[#023020] hover:border-[#D4AF37]"
+                          }`}
+                        >
+                          {st.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Q3: Main Goal / Concerns */}
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-[#023020] mb-2">
+                    Q3. What bothers you most right now? (Select all that apply)
+                  </label>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    {concernOptions.map((label) => {
+                      const active = formData.concerns.includes(label);
+                      return (
+                        <button
+                          type="button"
+                          key={label}
+                          onClick={() => toggleConcern(label)}
+                          className={`p-3 rounded-sm border flex items-center justify-between text-left transition-all ${
+                            active
+                              ? "bg-[#023020] border-[#023020] text-[#D4AF37]"
+                              : "bg-[#FAF9F6] border-[#023020]/15 text-[#023020] hover:border-[#D4AF37]"
+                          }`}
+                        >
+                          <span className="text-xs font-bold">{label}</span>
+                          {active && <FaCheckCircle className="shrink-0 ml-2" />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Q4: Current Routine & Hair Oils */}
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-[#023020] mb-1.5">
+                    Q4. What are you currently using on your face (or hair oils touching your forehead)?
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={formData.currentRoutine}
+                    onChange={(e) =>
+                      setFormData({ ...formData, currentRoutine: e.target.value })
+                    }
+                    placeholder="List any cleansers, creams, serums, soaps, or hair oils you currently use..."
+                    className="w-full px-3.5 py-3 bg-[#FAF9F6] border border-[#023020]/20 rounded-sm text-sm text-[#023020] focus:outline-none focus:border-[#D4AF37]"
+                  />
+                </div>
+
+                {/* Q5: Age Range */}
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-[#023020] mb-2">
+                    Q5. Your Age Range
+                  </label>
+                  <div className="grid grid-cols-3 gap-2.5">
+                    {ageOptions.map((age) => {
+                      const active = formData.ageBracket === age.id;
+                      return (
+                        <button
+                          type="button"
+                          key={age.id}
+                          onClick={() =>
+                            setFormData({ ...formData, ageBracket: age.id })
+                          }
+                          className={`py-2.5 px-3 rounded-sm border text-xs font-bold transition-all ${
+                            active
+                              ? "bg-[#023020] border-[#023020] text-[#D4AF37]"
+                              : "bg-[#FAF9F6] border-[#023020]/15 text-[#023020] hover:border-[#D4AF37]"
+                          }`}
+                        >
+                          {age.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Q6: Safety Check */}
+                <div className="bg-[#FFF8E6] border border-[#D4AF37] rounded-sm p-4 space-y-4">
+                  <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-[#7A4A00]">
+                    <FaShieldAlt className="text-[#D4AF37]" />
+                    <span>Q6. Safety Check (Before Recommending Actives)</span>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-[#023020] mb-2">
+                      Are you currently pregnant or breastfeeding?
+                    </label>
+                    <div className="flex flex-wrap gap-2">
+                      {[
+                        { id: "no", label: "No" },
+                        { id: "yes", label: "Yes" },
+                        { id: "prefer_not_to_say", label: "Prefer not to say" },
+                      ].map((opt) => (
+                        <button
+                          type="button"
+                          key={opt.id}
+                          onClick={() =>
+                            setFormData({
+                              ...formData,
+                              isPregnantOrBreastfeeding: opt.id,
+                            })
+                          }
+                          className={`px-4 py-2 rounded-sm border text-xs font-bold transition-all ${
+                            formData.isPregnantOrBreastfeeding === opt.id
+                              ? "bg-[#023020] border-[#023020] text-[#D4AF37]"
+                              : "bg-white border-[#023020]/20 text-[#023020]"
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="grid sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-bold text-[#023020] mb-1">
+                        Using any prescription creams?
+                      </label>
+                      <input
+                        type="text"
+                        value={formData.usingPrescriptionCreams}
+                        onChange={(e) =>
+                          setFormData({
+                            ...formData,
+                            usingPrescriptionCreams: e.target.value,
+                          })
+                        }
+                        placeholder="e.g. None, tretinoin, steroid cream..."
+                        className="w-full px-3 py-2.5 bg-white border border-[#023020]/20 rounded-sm text-xs text-[#023020] focus:outline-none focus:border-[#D4AF37]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold text-[#023020] mb-1">
+                        Any known skincare allergies?
+                      </label>
+                      <input
+                        type="text"
+                        value={formData.allergies}
+                        onChange={(e) =>
+                          setFormData({ ...formData, allergies: e.target.value })
+                        }
+                        placeholder="e.g. None, fragrance, benzoyl peroxide..."
+                        className="w-full px-3 py-2.5 bg-white border border-[#023020]/20 rounded-sm text-xs text-[#023020] focus:outline-none focus:border-[#D4AF37]"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Extra Notes */}
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-[#023020] mb-1.5">
+                    Any Extra Notes (Optional)
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={formData.notes}
+                    onChange={(e) =>
+                      setFormData({ ...formData, notes: e.target.value })
+                    }
+                    placeholder="When did the bumps/spots start, or anything else we should know?"
+                    className="w-full px-3.5 py-2.5 bg-[#FAF9F6] border border-[#023020]/20 rounded-sm text-sm text-[#023020] focus:outline-none focus:border-[#D4AF37]"
+                  />
+                </div>
               </div>
             </div>
 
