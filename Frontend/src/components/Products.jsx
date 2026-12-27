@@ -110,7 +110,7 @@ const Products = ({ filters = {}, sort = "newest", query = "", onResetFilters })
       <div className="max-w-7xl mx-auto relative z-10">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-10 pb-4 border-b border-[#023020]/10">
           <span className="text-[11px] font-bold tracking-widest text-[#023020]/70 uppercase">
-            Showing {safeProducts.length} of {totalProducts} masterpieces
+            Showing {safeProducts.length} of {totalProducts} products
           </span>
           <span className="text-[11px] font-bold tracking-widest text-[#D4AF37] uppercase">
             Page {page} of {totalPages}

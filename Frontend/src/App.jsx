@@ -26,6 +26,7 @@ import SkinGuide from "./pages/SkinGuide";
 import ConditionDetail from "./pages/ConditionDetail";
 import PrivacyPolicy from "./pages/PrivacyPolicy";
 import TermsOfUse from "./pages/TermsOfUse";
+import FloatingWhatsApp from "./components/FloatingWhatsApp";
 
 function App() {
   const user = useSelector((state) => state.user);
@@ -38,6 +39,7 @@ function App() {
           <Navbar />
           <Outlet />
           <Footer />
+          <FloatingWhatsApp />
         </div>
 
     );
