@@ -14,6 +14,7 @@ import {
   FaArrowLeft,
   FaYoutube,
   FaUsers,
+  FaShareAlt,
 } from "react-icons/fa";
 
 const getYouTubeEmbedUrl = (url) => {
@@ -94,6 +95,33 @@ const BundleDetail = () => {
       })
     );
     toast.success(`${bundle.name} added to cart!`);
+  };
+
+  const handleShareToWhatsApp = () => {
+    if (!bundle) return;
+    const shareUrl =
+      typeof window !== "undefined"
+        ? window.location.href
+        : `https://duboisbeauty.co.ke/package/${bundle._id}`;
+    const price = Number(bundle.discountedPrice || bundle.originalPrice || 0);
+    const savedAmount = Math.max(
+      0,
+      Number(bundle.originalPrice || 0) - Number(bundle.discountedPrice || 0)
+    );
+
+    const message = [
+      `Check out this skincare bundle from *Dubois Beauty*! ✨`,
+      ``,
+      `*${bundle.name}*`,
+      `Price: *KSh ${price.toLocaleString()}*${
+        savedAmount > 0 ? ` (Save KSh ${savedAmount.toLocaleString()}!)` : ""
+      }`,
+      ``,
+      `View details & order here: ${shareUrl}`,
+    ].join("\n");
+
+    const whatsappShareUrl = `https://wa.me/?text=${encodeURIComponent(message)}`;
+    window.open(whatsappShareUrl, "_blank", "noopener,noreferrer");
   };
 
   const handleReviewSubmit = async (e) => {
@@ -275,23 +303,34 @@ const BundleDetail = () => {
             </div>
 
             {/* Actions */}
-            <div className="flex flex-col sm:flex-row gap-3 pt-2">
+            <div className="space-y-3 pt-2">
               <button
                 onClick={handleAddToCart}
-                className="flex-1 bg-[#023020] text-[#D4AF37] py-4 rounded-lg text-xs font-black uppercase tracking-[0.2em] hover:bg-[#D4AF37] hover:text-[#023020] transition flex items-center justify-center gap-2 shadow-lg"
+                className="w-full bg-[#023020] text-[#D4AF37] py-4 rounded-lg text-xs font-black uppercase tracking-[0.2em] hover:bg-[#D4AF37] hover:text-[#023020] transition flex items-center justify-center gap-2 shadow-lg"
               >
                 <FaShoppingBag /> Add Bundle to Cart
               </button>
-              <a
-                href={`https://wa.me/254727632051?text=${encodeURIComponent(
-                  `Hi Dubois Beauty! I have a question about the "${bundle.name}" bundle.`
-                )}`}
-                target="_blank"
-                rel="noreferrer"
-                className="px-6 py-4 rounded-lg border border-emerald-700 text-emerald-800 text-xs font-bold uppercase tracking-wider hover:bg-emerald-50 transition flex items-center justify-center gap-2"
-              >
-                <FaWhatsapp className="text-base" /> Ask on WhatsApp
-              </a>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <a
+                  href={`https://wa.me/254727632051?text=${encodeURIComponent(
+                    `Hi Dubois Beauty! I have a question about the "${bundle.name}" bundle.`
+                  )}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="px-5 py-3.5 rounded-lg border border-emerald-700 text-emerald-800 text-xs font-bold uppercase tracking-wider hover:bg-emerald-50 transition flex items-center justify-center gap-2"
+                >
+                  <FaWhatsapp className="text-base" /> Ask on WhatsApp
+                </a>
+
+                <button
+                  type="button"
+                  onClick={handleShareToWhatsApp}
+                  className="px-5 py-3.5 rounded-lg bg-[#25D366] text-white text-xs font-bold uppercase tracking-wider hover:bg-[#1ebe5d] transition flex items-center justify-center gap-2 shadow"
+                >
+                  <FaShareAlt className="text-xs" /> Share on WhatsApp
+                </button>
+              </div>
             </div>
           </div>
         </div>
