@@ -772,9 +772,8 @@ const Cart = () => {
             <div className="lg:col-span-2 space-y-4">
               <div className="bg-white rounded-3xl shadow-sm border border-slate-200/50 overflow-hidden">
                 <div className="px-6 py-4 bg-slate-50/60 border-b border-slate-100 flex justify-between items-center text-[11px] font-black uppercase tracking-widest text-slate-400">
-                  <span>Staged Line Manifest</span>
                   <button onClick={handleClearCart} className="text-slate-400 hover:text-red-600 transition-colors flex items-center gap-1.5 normal-case font-bold text-xs">
-                    <FaTrashAlt className="w-3 h-3 text-slate-300 group-hover:text-red-500" /> Clear Manifest
+                    <FaTrashAlt className="w-3 h-3 text-slate-300 group-hover:text-red-500" /> Clear Cart
                   </button>
                 </div>
                 

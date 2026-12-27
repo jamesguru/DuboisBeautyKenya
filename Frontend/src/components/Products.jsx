@@ -1,98 +1,100 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import Product from "./Product";
 import PropTypes from "prop-types";
 import { userRequest } from "../requestMethods";
 import { Link } from "react-router-dom";
+import { FaChevronLeft, FaChevronRight } from "react-icons/fa";
 
-const Products = ({ filters, sort, query }) => {
+const Products = ({ filters = {}, sort = "newest", query = "", onResetFilters }) => {
   const [products, setProducts] = useState([]);
-  const [filteredProducts, setFilteredProducts] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [page, setPage] = useState(1);
-  const [hasMore, setHasMore] = useState(true);
+  const [totalPages, setTotalPages] = useState(1);
+  const [totalProducts, setTotalProducts] = useState(0);
+  const limit = 24;
+
+  const filterKey = useMemo(() => JSON.stringify(filters || {}), [filters]);
 
   useEffect(() => {
+    setPage(1);
+  }, [query, sort, filterKey]);
+
+  useEffect(() => {
+    let isCancelled = false;
+
     const getProducts = async () => {
       setIsLoading(true);
-      setPage(1); 
       try {
-        let res;
-        if (query) {
-          res = await userRequest.get(`/products?search=${query}&page=1&limit=32`);
+        const parsedFilters = JSON.parse(filterKey);
+        const params = new URLSearchParams();
+        params.append("page", page);
+        params.append("limit", limit);
+        params.append("sort", sort || "newest");
+
+        if (query && query.trim()) params.append("search", query.trim());
+        if (parsedFilters.category) params.append("category", parsedFilters.category);
+        if (parsedFilters.brand) params.append("brand", parsedFilters.brand);
+        if (parsedFilters.concern) params.append("concern", parsedFilters.concern);
+        if (parsedFilters.skintype) params.append("skintype", parsedFilters.skintype);
+        if (parsedFilters.minPrice) params.append("minPrice", parsedFilters.minPrice);
+        if (parsedFilters.maxPrice) params.append("maxPrice", parsedFilters.maxPrice);
+
+        const res = await userRequest.get(`/products?${params.toString()}`);
+        if (isCancelled) return;
+
+        const payload = res?.data;
+
+        if (Array.isArray(payload)) {
+          setProducts(payload);
+          setTotalProducts(payload.length);
+          setTotalPages(1);
         } else {
-          res = await userRequest.get("/products?page=1&limit=32");
+          const list = Array.isArray(payload?.products)
+            ? payload.products
+            : Array.isArray(payload?.data)
+            ? payload.data
+            : [];
+          setProducts(list);
+          setTotalProducts(Number(payload?.total) || list.length);
+          setTotalPages(Number(payload?.totalPages) || 1);
         }
-        setProducts(res.data);
-        setHasMore(res.data.length === 32);
       } catch (error) {
-        console.log(error);
+        if (!isCancelled) {
+          console.error("Error fetching products:", error);
+          setProducts([]);
+          setTotalProducts(0);
+          setTotalPages(1);
+        }
       } finally {
-        setIsLoading(false);
+        if (!isCancelled) {
+          setIsLoading(false);
+        }
       }
     };
+
     getProducts();
-  }, [query]);
 
-  const loadMoreProducts = async () => {
-    if (isLoadingMore || !hasMore) return;
-    setIsLoadingMore(true);
-    try {
-      const nextPage = page + 1;
-      let res;
-      if (query) {
-        res = await userRequest.get(`/products?search=${query}&page=${nextPage}&limit=32`);
-      } else {
-        res = await userRequest.get(`/products?page=${nextPage}&limit=32`);
-      }
-      const newProducts = res.data;
-      setProducts(prevProducts => [...prevProducts, ...newProducts]);
-      setPage(nextPage);
-      setHasMore(newProducts.length === 32);
-    } catch (error) {
-      console.log(error);
-    } finally {
-      setIsLoadingMore(false);
-    }
+    return () => {
+      isCancelled = true;
+    };
+  }, [query, filterKey, sort, page]);
+
+  const goToPage = (nextPage) => {
+    const safePage = Math.min(Math.max(1, nextPage), totalPages);
+    setPage(safePage);
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
-
-  useEffect(() => {
-    let tempProducts = [...products];
-
-    if (filters) {
-      tempProducts = tempProducts.filter((item) =>
-        Object.entries(filters).every(([key, value]) => {
-          if (!value) return true;
-          return item[key]?.includes(value);
-        })
-      );
-    }
-
-    if (sort === "newest") {
-      tempProducts.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
-    } else if (sort === "asc") {
-      tempProducts.sort((a, b) => a.discountedPrice - b.discountedPrice);
-    } else if (sort === "desc") {
-      tempProducts.sort((a, b) => b.discountedPrice - a.discountedPrice);
-    }
-
-    setFilteredProducts(tempProducts);
-  }, [products, filters, sort]);
 
   if (isLoading) {
     return (
-      <div className="px-6 py-20 bg-white min-h-screen">
+      <div className="px-4 py-12 bg-white min-h-[60vh]">
         <div className="max-w-7xl mx-auto">
-          <div className="text-center mb-16 animate-pulse">
-            <div className="h-4 bg-gray-100 w-32 mx-auto mb-4 rounded"></div>
-            <div className="h-10 bg-gray-100 w-64 mx-auto rounded"></div>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-12">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 animate-pulse">
             {[...Array(8)].map((_, i) => (
               <div key={i} className="space-y-4">
-                <div className="aspect-[3/4] bg-gray-50 border border-gray-100"></div>
-                <div className="h-4 bg-gray-50 w-3/4"></div>
-                <div className="h-4 bg-gray-50 w-1/2"></div>
+                <div className="aspect-[3/4] bg-gray-100 border border-gray-100" />
+                <div className="h-4 bg-gray-100 w-3/4" />
+                <div className="h-4 bg-gray-100 w-1/2" />
               </div>
             ))}
           </div>
@@ -101,42 +103,47 @@ const Products = ({ filters, sort, query }) => {
     );
   }
 
-  return (
-    <div className="relative px-6 py-20 bg-white min-h-screen overflow-hidden">
-      {/* Subtle Marble Texture Overlay */}
-      <div className="absolute inset-0 opacity-[0.03] pointer-events-none bg-[url('https://www.transparenttextures.com/patterns/white-diamond.png')]" />
+  const safeProducts = Array.isArray(products) ? products : [];
 
+  return (
+    <div className="relative px-4 py-10 bg-white overflow-hidden">
       <div className="max-w-7xl mx-auto relative z-10">
-        {/* Results Header */}
-        <div className="text-center mb-20">
-          <h4 className="text-[#D4AF37] font-bold tracking-[0.4em] text-[10px] uppercase mb-4">
-            {query ? "Search Results" : "The Dubois Collection"}
-          </h4>
-          <h2 className="text-4xl md:text-5xl font-serif font-bold text-[#023020] mb-6">
-            {query ? `Results for "${query}"` : "Our Curated Selection"}
-          </h2>
-          <div className="w-20 h-[1px] bg-[#D4AF37] mx-auto opacity-40"></div>
-          
-          <div className="mt-10 inline-flex items-center text-[11px] font-bold tracking-widest text-[#023020]/60 uppercase">
-            <span>Displaying {filteredProducts.length} masterpieces</span>
-            {hasMore && <span className="ml-2 text-[#D4AF37]">/ more available</span>}
-          </div>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-10 pb-4 border-b border-[#023020]/10">
+          <span className="text-[11px] font-bold tracking-widest text-[#023020]/70 uppercase">
+            Showing {safeProducts.length} of {totalProducts} masterpieces
+          </span>
+          <span className="text-[11px] font-bold tracking-widest text-[#D4AF37] uppercase">
+            Page {page} of {totalPages}
+          </span>
         </div>
 
-        {filteredProducts.length === 0 ? (
-          <div className="text-center py-32 border border-dashed border-[#D4AF37]/20 bg-[#fcfaf7]">
-            <h3 className="text-2xl font-serif text-[#023020] mb-4 italic">No matches found</h3>
-            <p className="text-[#023020]/60 mb-8 font-light">Refine your criteria to discover our beauty rituals.</p>
-            <button className="text-[#023020] border-b border-[#023020] pb-1 text-xs font-bold tracking-widest hover:text-[#D4AF37] hover:border-[#D4AF37] transition-all">
-              RESET FILTERS
-            </button>
+        {safeProducts.length === 0 ? (
+          <div className="text-center py-24 border border-dashed border-[#D4AF37]/30 bg-[#FAF9F6] rounded-sm">
+            <h3 className="text-2xl font-serif text-[#023020] mb-3 italic">
+              {query || Object.values(filters || {}).some(Boolean)
+                ? "No matches found"
+                : "New Arrivals Coming Soon"}
+            </h3>
+            <p className="text-[#023020]/60 mb-6 text-sm">
+              {query || Object.values(filters || {}).some(Boolean)
+                ? "Try adjusting your search term or clearing a filter."
+                : "We are restocking our curated skincare collection. Check back shortly!"}
+            </p>
+            {onResetFilters && (query || Object.values(filters || {}).some(Boolean)) && (
+              <button
+                onClick={onResetFilters}
+                className="px-6 py-3 bg-[#023020] text-[#D4AF37] text-xs font-bold tracking-widest uppercase rounded-sm hover:bg-[#05402a] transition-all"
+              >
+                Reset All Filters
+              </button>
+            )}
           </div>
         ) : (
           <>
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-8 gap-y-16">
-              {filteredProducts.map((product) => (
-                <Link 
-                  to={`/product/${product._id}`} 
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-8 gap-y-14">
+              {safeProducts.map((product) => (
+                <Link
+                  to={`/product/${product.slug || product._id}`}
                   key={product._id}
                   className="group"
                 >
@@ -147,41 +154,49 @@ const Products = ({ filters, sort, query }) => {
               ))}
             </div>
 
-            {/* Load More Button */}
-            {hasMore && (
-              <div className="text-center mt-24">
-                <button 
-                  onClick={loadMoreProducts}
-                  disabled={isLoadingMore}
-                  className="relative px-12 py-5 bg-[#023020] text-[#D4AF37] text-[11px] font-bold tracking-[0.3em] uppercase overflow-hidden transition-all hover:bg-[#05402a] disabled:opacity-50"
+            {totalPages > 1 && (
+              <div className="mt-16 pt-8 border-t border-[#023020]/10 flex flex-wrap items-center justify-center gap-2">
+                <button
+                  onClick={() => goToPage(page - 1)}
+                  disabled={page === 1}
+                  className="px-4 py-2.5 border border-[#023020]/20 bg-white text-[#023020] text-xs font-bold uppercase tracking-wider rounded-sm hover:border-[#D4AF37] disabled:opacity-40 inline-flex items-center gap-1.5"
                 >
-                  {isLoadingMore ? (
-                    <span className="flex items-center">
-                      <svg className="animate-spin h-4 w-4 mr-3 text-[#D4AF37]" viewBox="0 0 24 24">
-                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                      </svg>
-                      Loading...
-                    </span>
-                  ) : (
-                    "Load More Products"
-                  )}
+                  <FaChevronLeft className="text-[10px]" /> Prev
                 </button>
-                <p className="text-[#023020]/30 mt-6 text-[10px] tracking-widest font-medium uppercase">
-                  Page {page} of {Math.ceil(products.length / 32) + (hasMore ? 1 : 0)}
-                </p>
+
+                {Array.from({ length: totalPages }, (_, i) => i + 1)
+                  .filter((p) => p === 1 || p === totalPages || Math.abs(p - page) <= 2)
+                  .map((p, idx, arr) => {
+                    const prev = arr[idx - 1];
+                    return (
+                      <span key={p} className="inline-flex items-center gap-2">
+                        {prev && p - prev > 1 && (
+                          <span className="px-1 text-[#023020]/40 text-xs">…</span>
+                        )}
+                        <button
+                          onClick={() => goToPage(p)}
+                          className={`w-10 h-10 rounded-sm text-xs font-bold transition-all ${
+                            p === page
+                              ? "bg-[#023020] text-[#D4AF37] shadow"
+                              : "bg-white border border-[#023020]/15 text-[#023020] hover:border-[#D4AF37]"
+                          }`}
+                        >
+                          {p}
+                        </button>
+                      </span>
+                    );
+                  })}
+
+                <button
+                  onClick={() => goToPage(page + 1)}
+                  disabled={page === totalPages}
+                  className="px-4 py-2.5 border border-[#023020]/20 bg-white text-[#023020] text-xs font-bold uppercase tracking-wider rounded-sm hover:border-[#D4AF37] disabled:opacity-40 inline-flex items-center gap-1.5"
+                >
+                  Next <FaChevronRight className="text-[10px]" />
+                </button>
               </div>
             )}
           </>
-        )}
-
-        {/* End of Collection Message */}
-        {!hasMore && filteredProducts.length > 0 && (
-          <div className="text-center mt-20 pt-10 border-t border-[#D4AF37]/10">
-            <p className="text-[#023020]/40 text-[10px] font-bold tracking-[0.4em] uppercase">
-              You have viewed the complete collection
-            </p>
-          </div>
         )}
       </div>
     </div>
@@ -191,7 +206,8 @@ const Products = ({ filters, sort, query }) => {
 Products.propTypes = {
   filters: PropTypes.object,
   sort: PropTypes.string,
-  query: PropTypes.string
+  query: PropTypes.string,
+  onResetFilters: PropTypes.func,
 };
 
 export default Products;

@@ -568,35 +568,7 @@ const Packages = () => {
           Exact product brands (e.g., SADOER, Dr. Rashel, KORMESIC, DR. DESS) may vary by Nairobi stock availability, while every item is matched to your exact active-ingredient routine.
         </div>
 
-        {/* Bespoke Consultation CTA */}
-        <div className="mt-20 relative py-16 px-8 bg-[#023020] text-center overflow-hidden rounded-2xl border border-[#D4AF37]/30 shadow-2xl">
-          <div className="absolute -left-20 -bottom-20 w-72 h-72 rounded-full bg-[#D4AF37]/10 blur-3xl pointer-events-none" />
-          <div className="relative z-10">
-            <h4 className="text-[#D4AF37] font-bold tracking-[0.3em] text-[10px] uppercase mb-4">
-              Personalized Service
-            </h4>
-            <h3 className="text-3xl md:text-5xl font-serif text-white mb-5 italic">
-              Bespeak Your <span className="text-[#D4AF37] not-italic">Daily Ritual</span>
-            </h3>
-            <p className="text-white/70 max-w-xl mx-auto mb-9 font-light leading-relaxed text-sm md:text-base">
-              Chat with our skincare specialists on WhatsApp (0727632051), upload your photo for a KSh 350 skin analysis, or build your own custom routine step by step.
-            </p>
-            <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
-              <button
-                onClick={handleContactExpert}
-                className="bg-[#D4AF37] text-[#023020] px-9 py-4 rounded-full font-bold text-[11px] tracking-widest uppercase hover:bg-white transition-all shadow-xl w-full sm:w-64 flex items-center justify-center gap-2"
-              >
-                <FaWhatsapp className="text-sm" /> Consult on WhatsApp
-              </button>
-              <button
-                onClick={handleCreateCustomPackage}
-                className="border border-[#D4AF37]/60 text-[#D4AF37] px-9 py-4 rounded-full font-bold text-[11px] tracking-widest uppercase hover:bg-[#D4AF37]/10 transition-all w-full sm:w-64"
-              >
-                Build My Own Ritual
-              </button>
-            </div>
-          </div>
-        </div>
+        
       </div>
     </section>
   );

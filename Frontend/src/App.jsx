@@ -24,6 +24,8 @@ import Returns from "./pages/Returns";
 import ContactUs from "./pages/Contact";
 import SkinGuide from "./pages/SkinGuide";
 import ConditionDetail from "./pages/ConditionDetail";
+import PrivacyPolicy from "./pages/PrivacyPolicy";
+import TermsOfUse from "./pages/TermsOfUse";
 
 function App() {
   const user = useSelector((state) => state.user);
@@ -69,6 +71,16 @@ function App() {
          {
           path: "/faqs",
           element: <FAQ />,
+        },
+        ,
+         {
+          path: "/privacy",
+          element: <PrivacyPolicy />,
+        },
+        ,
+         {
+          path: "/terms",
+          element: <TermsOfUse />,
         },
          {
           path: "/shipping",

@@ -1,208 +1,262 @@
-import {LineChart} from '@mui/x-charts/LineChart';
-import { useEffect, useState } from 'react';
-import {FaUpload} from 'react-icons/fa';
-import { Link, useLocation } from 'react-router-dom';
-import { userRequest } from '../requestMethods';
+import { useEffect, useState } from "react";
+import { Link, useLocation } from "react-router-dom";
+import { userRequest } from "../requestMethods";
+import { FaArrowLeft, FaCheckCircle } from "react-icons/fa";
+
+const COSMETIC_BRANDS = [
+  "Dubois Essentials",
+  "Dr Rashel",
+  "Garnier",
+  "Luron",
+  "Nivea",
+  "CeraVe",
+  "The Ordinary",
+  "La Roche-Posay",
+  "Neutrogena",
+  "Cetaphil",
+  "Eucerin",
+  "Bioderma",
+  "COSRX",
+  "Anua",
+  "Beauty of Joseon",
+  "Some By Mi",
+  "Vaseline",
+  "Dove",
+  "Palmer's",
+  "L'Oréal Paris",
+  "Maybelline New York",
+  "MAC Cosmetics",
+  "Fenty Beauty",
+  "e.l.f. Cosmetics",
+  "SheaMoisture",
+  "Cantu",
+  "Mielle Organics",
+  "Olaplex",
+  "Simple",
+  "Olay",
+  "Good Molecules",
+  "Paula's Choice",
+  "The Inkey List",
+];
+
 const Product = () => {
   const location = useLocation();
   const id = location.pathname.split("/")[2];
   const [product, setProduct] = useState({});
-  const [inputs, setInputs] = useState({});
+  const [inputs, setInputs] = useState({
+    title: "",
+    desc: "",
+    brand: "",
+    originalPrice: "",
+    discountedPrice: "",
+    inStock: true,
+  });
+  const [saving, setSaving] = useState(false);
+  const [savedMsg, setSavedMsg] = useState("");
 
-  useEffect(() =>{
-
-    const getProduct = async() =>{
+  useEffect(() => {
+    const getProduct = async () => {
       try {
-
-        const res = await userRequest.get("/products/find/" + id)
-        setProduct(res.data)
-        
+        const res = await userRequest.get(`/products/find/${id}`);
+        setProduct(res.data);
+        setInputs({
+          title: res.data.title || "",
+          desc: res.data.desc || "",
+          brand: res.data.brand || "",
+          originalPrice: res.data.originalPrice ?? "",
+          discountedPrice: res.data.discountedPrice ?? "",
+          inStock: res.data.inStock !== false,
+        });
       } catch (error) {
-        console.log(error)
+        console.error("Error loading product:", error);
       }
-    }
+    };
+    if (id) getProduct();
+  }, [id]);
 
-    getProduct()
-
-  },[])
-
-  
   const handleChange = (e) => {
-    setInputs((prev) => {
-      return { ...prev, [e.target.name]: e.target.value }
-    })
-  }
+    const { name, value } = e.target;
+    setInputs((prev) => ({
+      ...prev,
+      [name]: name === "inStock" ? value === "true" : value,
+    }));
+  };
 
- const handleUpdate = async() =>{
-  try {
-    await userRequest.put(`/product/${id}`, {...inputs})
-  } catch (error) {
-    console.log(error)
-  }
- }
+  const handleUpdate = async (e) => {
+    e.preventDefault();
+    setSaving(true);
+    setSavedMsg("");
+    try {
+      const payload = {
+        ...inputs,
+        originalPrice: inputs.originalPrice ? Number(inputs.originalPrice) : undefined,
+        discountedPrice: inputs.discountedPrice
+          ? Number(inputs.discountedPrice)
+          : undefined,
+      };
+      const res = await userRequest.put(`/products/${id}`, payload);
+      setProduct(res.data);
+      setSavedMsg("Product updated successfully!");
+      setTimeout(() => setSavedMsg(""), 3000);
+    } catch (error) {
+      console.error("Error updating product:", error);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const mainImage = Array.isArray(product.img) ? product.img[0] : product.img;
+
   return (
-    <div className="p-5 w-[70vw]">
-      {/* FIRST PART */}
-      <div className="flex items-center justify-between mb-5">
-        <h3 className="text-3xl font-semibold">Product</h3>
-        <Link to="/newproduct">
-        <button className="bg-slate-400 p-[10px] font-semibold text-white cursor-pointer">
-          Create
-        </button>
-        </Link>
-      </div>
-      {/* SECOND PART */}
-      <div className="flex flex-col md:flex-row gap-5">
-
-        {/* CHART */}
-        <div className="flex-1">
-
-          <LineChart
-            xAxis={[{data: [1, 2, 3, 5, 8, 10]}]}
-            series={[
-              {
-                data: [2, 5.5, 2, 8.5, 1.5, 5],
-              },
-            ]}
-            height={250}
-            width={500}
-            margin={{left: 30, right: 30, top: 30, bottom: 30}}
-            grid={{vertical: true, horizontal: true}}
-          />
-
+    <div className="min-h-screen bg-[#FAF9F6] p-6 md:p-10 w-full">
+      <div className="max-w-4xl mx-auto space-y-6">
+        <div className="flex items-center justify-between">
+          <Link
+            to="/products"
+            className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#023020] hover:text-[#D4AF37]"
+          >
+            <FaArrowLeft /> Back to Catalog
+          </Link>
+          <Link to="/newproduct">
+            <button className="bg-[#023020] text-[#D4AF37] px-5 py-2.5 rounded-sm text-xs font-bold uppercase tracking-wider">
+              Create New
+            </button>
+          </Link>
         </div>
 
-        {/* PRODUCT CARD */}
-
-        <div className="flex-1 bg-white p-5 shadow-lg rounded-lg">
-          <div className="flex items-center mb-5">
+        {/* Summary Header */}
+        <div className="bg-white p-6 rounded-sm border border-[#023020]/10 shadow-sm flex items-center gap-5">
+          {mainImage ? (
             <img
-              src={product.img}
-              alt=""
-              className="h-20 w-20 rounded-full mr-5"
+              src={mainImage}
+              alt={product.title}
+              className="h-20 w-20 rounded-sm object-cover border border-[#D4AF37]/40"
             />
-            <span className="text-2xl font-semibold">
-              Hydrating Facial Cleanser
-            </span>
+          ) : (
+            <div className="h-20 w-20 bg-[#023020] text-[#D4AF37] flex items-center justify-center font-serif font-bold text-xl rounded-sm">
+              DB
+            </div>
+          )}
+          <div>
+            <p className="text-[10px] font-bold uppercase tracking-widest text-[#D4AF37]">
+              {product.brand || "Unbranded"} • #{product._id?.slice(-6).toUpperCase()}
+            </p>
+            <h2 className="text-2xl font-serif font-bold text-[#023020]">
+              {product.title || "Loading..."}
+            </h2>
+            <p className="text-xs text-[#023020]/60">
+              Status: {product.inStock !== false ? "In Stock" : "Out of Stock"}
+            </p>
           </div>
-
-          <div className="space-y-3">
-
-            <div className="flex justify-between">
-              <span className="font-semibold">ID:</span>
-              <span>{product._id}</span>
-
-            </div>
-            <div className="flex justify-between">
-              <span className="font-semibold">Sales:</span>
-              <span>{product._id}</span>
-
-            </div>
-            <div className="flex justify-between">
-              <span className="font-semibold">In stock:</span>
-              <span>Yes</span>
-
-            </div>
-
-          </div>
-
         </div>
 
-      </div>
-
-      {/* THIRD PART */}
-
-      <div className="mt-5 bg-white p-5 shadow-lg rounded-lg">
-        <form action="" className="flex flex-col md:flex-row gap-5">
-          {/* LEFT */}
-          <div className="flex-1 space-y-5">
-            <div>
-              <label htmlFor="" className="block mb-2 font-semibold">
-                Product Name
-              </label>
-              <input
-                type="text"
-                name="title"
-                placeholder={product.title}
-                className="w-full p-2 border border-gray-300 rounded"
-
-                onChange={handleChange}
-              />
+        {/* Edit Form */}
+        <form
+          onSubmit={handleUpdate}
+          className="bg-white p-6 md:p-8 rounded-sm border border-[#023020]/10 shadow-md space-y-5"
+        >
+          {savedMsg && (
+            <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold rounded-sm flex items-center gap-2">
+              <FaCheckCircle /> {savedMsg}
             </div>
+          )}
+
+          <div>
+            <label className="block text-xs font-bold uppercase tracking-wider text-[#023020] mb-1.5">
+              Product Name
+            </label>
+            <input
+              type="text"
+              name="title"
+              value={inputs.title}
+              onChange={handleChange}
+              className="w-full px-3.5 py-2.5 border border-[#023020]/20 rounded-sm text-sm focus:outline-none focus:border-[#D4AF37]"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold uppercase tracking-wider text-[#023020] mb-1.5">
+              Brand (Select or Type Custom)
+            </label>
+            <input
+              list="cosmetic-brands"
+              name="brand"
+              value={inputs.brand}
+              onChange={handleChange}
+              className="w-full px-3.5 py-2.5 border border-[#023020]/20 rounded-sm text-sm focus:outline-none focus:border-[#D4AF37]"
+            />
+            <datalist id="cosmetic-brands">
+              {COSMETIC_BRANDS.map((b) => (
+                <option key={b} value={b} />
+              ))}
+            </datalist>
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold uppercase tracking-wider text-[#023020] mb-1.5">
+              Description
+            </label>
+            <textarea
+              rows={4}
+              name="desc"
+              value={inputs.desc}
+              onChange={handleChange}
+              className="w-full px-3.5 py-2.5 border border-[#023020]/20 rounded-sm text-sm focus:outline-none focus:border-[#D4AF37]"
+            />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
-              <label htmlFor="" className="block mb-2 font-semibold">
-                Product Description
-              </label>
-              <input
-                type="text"
-                name="desc"
-                placeholder={product.desc}
-                className="w-full p-2 border border-gray-300 rounded"
-                onChange={handleChange}
-              />
-            </div>
-            <div>
-              <label htmlFor="" className="block mb-2 font-semibold">
-                Product Original Price
+              <label className="block text-xs font-bold uppercase tracking-wider text-[#023020] mb-1.5">
+                Original Price (KES)
               </label>
               <input
                 type="number"
                 name="originalPrice"
-                placeholder={product.originalPrice}
-                className="w-full p-2 border border-gray-300 rounded"
+                value={inputs.originalPrice}
                 onChange={handleChange}
+                className="w-full px-3.5 py-2.5 border border-[#023020]/20 rounded-sm text-sm focus:outline-none focus:border-[#D4AF37]"
               />
             </div>
+
             <div>
-              <label htmlFor="" className="block mb-2 font-semibold">
-                Product Discounted Price
+              <label className="block text-xs font-bold uppercase tracking-wider text-[#023020] mb-1.5">
+                Discounted Price (KES)
               </label>
               <input
-                type="text"
+                type="number"
                 name="discountedPrice"
-                placeholder={product.discountedPrice}
-                className="w-full p-2 border border-gray-300 rounded"
+                value={inputs.discountedPrice}
                 onChange={handleChange}
+                className="w-full px-3.5 py-2.5 border border-[#023020]/20 rounded-sm text-sm focus:outline-none focus:border-[#D4AF37]"
               />
             </div>
+
             <div>
-              <label htmlFor="" className="block mb-2 font-semibold">
-                InStock
+              <label className="block text-xs font-bold uppercase tracking-wider text-[#023020] mb-1.5">
+                Availability
               </label>
               <select
-                name=""
-                id=""
-                className="w-full p-2 border border-gray-300 rounded"
+                name="inStock"
+                value={String(inputs.inStock)}
+                onChange={handleChange}
+                className="w-full px-3.5 py-2.5 border border-[#023020]/20 rounded-sm text-sm bg-white focus:outline-none focus:border-[#D4AF37]"
               >
-                <option value="">Yes</option>
-                <option value="">No</option>
+                <option value="true">In Stock</option>
+                <option value="false">Out of Stock</option>
               </select>
             </div>
           </div>
 
-          {/* RIGHT */}
-          <div className="flex-1 flex flex-col items-center space-y-5">
-            <div className="flex flex-col items-center">
-              <img
-                src={product.img}
-                alt=""
-                className="h-40 w-40 rounded-full mr-5"
-              />
-
-              <label htmlFor="" className="cursor-pointer mt-5">
-
-                <FaUpload className="text-2xl text-gray-700" />
-              </label>
-
-              <button className='bg-slate-500 text-white py-2 px-4 rounded mt-5' onClick={handleUpdate}>Update</button>
-
-            </div>
-          </div>
-
+          <button
+            type="submit"
+            disabled={saving}
+            className="w-full bg-[#023020] text-[#D4AF37] py-3.5 rounded-sm font-bold text-xs uppercase tracking-widest hover:bg-[#05402a] transition-all disabled:opacity-50"
+          >
+            {saving ? "Saving Changes..." : "Update Product"}
+          </button>
         </form>
-
       </div>
-
     </div>
   );
 };
