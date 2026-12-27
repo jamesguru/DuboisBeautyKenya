@@ -102,8 +102,15 @@ const Bundles = () => {
 
   const getProducts = async () => {
     try {
-      const res = await userRequest.get("/products");
-      const productsData = Array.isArray(res.data) ? res.data : res.data?.data || [];
+      const res = await userRequest.get("/products?paginate=false");
+      const payload = res.data;
+      const productsData = Array.isArray(payload)
+        ? payload
+        : Array.isArray(payload?.products)
+        ? payload.products
+        : Array.isArray(payload?.data)
+        ? payload.data
+        : [];
       setAllProducts(productsData);
     } catch (error) {
       console.error("Error fetching products:", error);
